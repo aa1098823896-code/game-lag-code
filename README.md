@@ -1,16 +1,16 @@
 # 游戏卡顿反馈口令
 
-[English guide](README.en.md) · [下载离线口令解读工具](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/reader.html) · [下载完整工具包](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip) · [接入手册](docs/integration.md) · [反馈口令格式](docs/protocol.md)
+[AI 自动解读](docs/agent.md) · [游戏接入](docs/integration.md) · [下载完整工具包](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip) · [反馈口令格式](docs/protocol.md) · [English guide（英文说明）](README.en.md)
 
-**游戏卡了？把反馈口令贴到评论区，开发者就能看到哪里卡、卡了多久。**
+**玩家分享一条短口令，AI（人工智能）从评论中识别游戏和版本，找出哪里卡、卡了多久、该先复测什么。**
 
-每条反馈口令含空格共 17 至 35 个字符，最多记录两处卡顿。游戏在本机生成反馈口令，无需服务器，由玩家决定是否分享。
+游戏在本机生成 17 至 35 个字符的反馈口令，最多保留两处异常。第一组已经带有构建编号，玩家无需填写游戏名、版本号或渠道。收到评论后可以离线批量解读，无需打开网页。
 
 ```text
 F2WX2 Y75Y3 KP45C 0H9ZZ
 ```
 
-这 23 个字符来自模拟游戏「港湾演习」的同一次游玩。离线口令解读工具可以还原两处不同的停顿。
+这条 23 字符的模拟口令来自「港湾演习」的 `demo-1` 版。解析器一次还原同一局里的两处停顿。
 
 | 触发位置 | 帧间隔 | 计时证据 | 第一步怎么查 |
 |---|---:|---|---|
@@ -19,14 +19,19 @@ F2WX2 Y75Y3 KP45C 0H9ZZ
 
 两处都发生在最近 5 秒内，目标每秒 60 帧。反馈口令还带有构建编号、系统与内存档、画质档。读数经过分档，足以安排下一次对照实验。根因还要靠复现确认。
 
-![游戏卡顿反馈口令解读工具，左侧复制反馈口令，右侧展示两处停顿的场景、时间和排查建议](docs/reader.png)
+## 让 AI 直接处理评论
 
-## 先试一次
+把 [技能说明](SKILL.md) 和本仓库一起交给开发工具，或在现有的评论接收程序里调用 [自动解读脚本](scripts/ai.cjs)。脚本使用 Node.js（脚本运行环境）18 及以上版本，无第三方依赖。下面的指令用模拟口令展示完整结果。
 
-1. 下载 [reader.html（离线口令解读工具）](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/reader.html)，用浏览器打开，无需安装或联网。
-2. 点「批量解读」，粘贴上面的口令，或点「试一批示例」。相同的口令会合并，损坏的片段会单独标出。
-3. 点「复制中文报告」，把复测线索交给同事或 AI（人工智能）。也可保存 JSON（结构化数据）。两种导出都省去评论原文。
-4. 想体验玩家一侧，解压[完整工具包](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip)，打开 `examples/browser.html`。复制按钮只写反馈口令，剪贴板权限不足时可手动选择。
+```sh
+printf '%s\n' 'F2WX2 Y75Y3 KP45C 0H9ZZ' | node scripts/ai.cjs --demo
+```
+
+- **打包时**把每个新包的唯一编号、游戏、版本和现场词典写入团队的私有登记表。口令格式不随游戏名或版本号长度变化。
+- **收到评论时**直接输入原文或多条独立评论。程序校验、去重，按游戏和版本汇总。同一种卡顿跨渠道合并，保留每个包的计时证据。
+- **复测时**先核对目标包。旧版本和同版本的其他包单独保留。缺少登记或排查目标时明确标记，避免误判当前版本。
+
+[自动解读接入说明](docs/agent.md)包含输入方式、返回字段和目标版本判断。程序只处理传入的数据，无需登录评论平台，也不会主动抓取或发布评论。
 
 ## 为什么能这么短
 
@@ -43,7 +48,7 @@ F2WX2 Y75Y3 KP45C 0H9ZZ
 
 ## 最小接入
 
-在项目根目录运行 `node examples/quickstart.cjs`，使用 Node.js（脚本运行环境）即可验证。无第三方运行依赖。
+在项目根目录运行 `node examples/quickstart.cjs`，可验证游戏端的接入。
 
 ```js
 const GameLagCode = require("./dist/game-lag-code.js");
@@ -81,6 +86,6 @@ npm run build
 npm run check
 ```
 
-`npm test` 会比对预构建文件并跑回放、随机往返、残缺口令识别、复制、命令行及词典测试。原生测试需要支持 C99 和 C++17 的编译器。已安装 TypeScript 时可再跑 `npm run test:types`。修改源码后运行 `npm run build` 并提交更新后的 `dist`。
+`npm test` 会比对预构建文件并跑回放、随机往返、残缺口令识别、复制、命令行、游戏与版本隔离、同类合并及词典测试。原生测试需要支持 C99 和 C++17 的编译器。已安装 TypeScript 时可再跑 `npm run test:types`。修改源码后运行 `npm run build` 并提交更新后的 `dist`。
 
 [MIT（麻省理工学院开源许可证）](LICENSE) · 欢迎提交最小可复现的合成样本。请勿在公开问题中粘贴玩家原始评论或内部词典。

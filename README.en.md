@@ -1,14 +1,28 @@
 # Game Lag Code · 游戏卡顿反馈口令
 
-[中文说明](README.md) · [Download the offline reader](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/reader.html) · [Download the kit](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip)
+[中文说明](README.md) · [Agent instructions](SKILL.md) · [Download the kit](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip)
 
-A player can paste a frame performance report into a comment in **17–35 characters**, including spaces. Game Lag Code runs inside the game's existing loop, keeps a bounded recent history in memory, and selects up to two incidents. It does not require a server or an account.
+A player can paste a frame performance report into a comment in **17–35 characters**, including spaces. An AI agent can resolve the game and version, group matching symptoms, and select the next reproduction test without asking the player to identify their build. Game Lag Code runs inside the game's existing loop, keeps a bounded recent history in memory, and selects up to two incidents. It does not require a server or an account.
 
 ```text
 F2WX2 Y75Y3 KP45C 0H9ZZ
 ```
 
 This synthetic example records a target of 60 frames per second and two stalls in build 11372. The first happened at a harbor gate. The frame took about 142 ms, with 128 to under 136 ms in draw submission. The second happened when firing from a breakwater. The frame took about 114 ms, with about 98 ms in game logic. These observations tell a developer which tests to run next. They do not establish the root cause.
+
+## Process comments with an agent
+
+Use [SKILL.md](SKILL.md) with the full repository, or call `require("./scripts/ai.cjs").analyze(comments)` in the existing comment handler. It accepts text, an array of strings or an array of objects with a `text` property. It only processes supplied data and never signs in, polls or posts.
+
+```sh
+printf '%s\n' 'F2WX2 Y75Y3 KP45C 0H9ZZ' | node scripts/ai.cjs --demo
+node scripts/ai.cjs < comments.txt
+node scripts/ai.cjs --json < comments.json
+```
+
+The CLI always returns JSON. Use `--json` for array input to preserve comment boundaries. Use `--demo` only for synthetic examples. Production reads private records from `local/registry/` by default. Point `--registry` at an alternative directory, or specify a standalone catalog with `--book` and an optional reference list with `--targets`.
+
+The first group already encodes a build ID. Give each game a stable unique name and each new package its own ID. Have the build pipeline generate `targets.json` in the registry directory from the reference manifest, for example `[671,672]`. Never guess a release from a larger ID. The agent merges matching symptoms for the same game and version across selected builds. It separates other versions, different builds of the same version and unknown IDs. Without a target list, a known build is marked `unverified`. Use `--details` for channel and artifact labels. See [agent integration](docs/agent.md) for the schema.
 
 ## Try a round trip
 
@@ -25,7 +39,7 @@ console.log(GameLagCode.decode(code, book).points);
 meter.dispose();
 ```
 
-For a browser, load `dist/game-lag-code.js` with a script tag. The browser global is `GameLagCode`. Existing integrations using `FrameSlip` or `dist/frameslip.js` still work. Type declarations are included in [index.d.ts](index.d.ts). Open [examples/browser.html](examples/browser.html) locally to try synthetic input, a live browser loop, or a clipboard failure. The [standalone reader](dist/reader.html) uses Simplified Chinese. Use `批量解读` to paste comments and `解读评论` to analyze. The numeric fields in `GameLagCode.decode` and `GameLagCode.scan` are language independent.
+For a browser, load `dist/game-lag-code.js` with a script tag. The browser global is `GameLagCode`. Existing integrations using `FrameSlip` or `dist/frameslip.js` still work. Type declarations are included in [index.d.ts](index.d.ts). Open [examples/browser.html](examples/browser.html) locally to try synthetic input, a live browser loop, or a clipboard failure. The numeric fields in `GameLagCode.decode` and `GameLagCode.scan` are language independent.
 
 ## Hook into the frame loop
 
@@ -33,7 +47,7 @@ For a browser, load `dist/game-lag-code.js` with a script tag. The browser globa
 2. Provide the actual game target in `hz`. For an unknown target, pass 0. Set `scene`, `action` and `profile` to stable numeric IDs. Call `meter.begin(performance.now(), context)` at the start of each game frame. The next call closes the previous interval.
 3. Time non-overlapping work with `meter.cost("logic", ms)` and `meter.cost("draw", ms)`. Call `meter.input(actionId, ms)` for input between two frames. A premeasured loop can use `interval` instead. Call `pause()` before changing modes, suspending the app, or leaving the foreground.
 4. Call `await meter.copy({ field: textarea })` from a user gesture. The result has `copied` and `code`. If the clipboard is unavailable the supplied field becomes visible with the code selected. If no interval is complete, catch the error and prompt the player to try again. Let the player decide whether to share.
-5. On the developer side, run `GameLagCode.scan(comments, book)`, load the catalog in the reader, or pipe text into `node scripts/read.cjs --book catalog.json --json`. Keep a separate catalog for each namespace. Import only catalogs you trust.
+5. Register each verified package in the shared private catalog and process comments with the agent entry point above. Use a separate catalog for each independent ID namespace.
 
 The default ring holds up to 180 active seconds or 32,768 intervals. Its typed arrays use 1,048,672 bytes. Temporary export buffers, objects and catalog data are additional. `meter.snapshot().local` retains the context around selected frames, distributions and optional observations. This data stays out of the short code. Call `meter.reset()` to start over and `meter.dispose()` to remove listeners.
 

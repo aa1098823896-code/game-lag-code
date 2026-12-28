@@ -16,6 +16,7 @@ function verify(book, probe, artifact) {
   const id = keys[0],
     entry = book[id];
   if (reserved[id] || entry.demo) throw Error("演示编号或演示数据不能用于正式登记");
+  if (probe.game !== undefined && probe.game !== entry.game) throw Error("游戏名称不一致");
   if (entry.version !== probe.rootVersion || entry.version !== probe.runtimeVersion)
     throw Error("根版本、运行时版本与词典不一致");
   if (entry.artifact !== probe.artifact || entry.channel !== probe.channel)
@@ -47,22 +48,33 @@ function register(dest, book, probe, artifact) {
   }
   return file;
 }
-function merge(dest) {
+function records(dest) {
   const list = fs
     .readdirSync(dest)
     .filter((s) => /^[1-9]\d*\.json$/.test(s))
     .sort();
-  const book = {};
+  const rows = [];
   for (const f of list) {
     const v = read(path.join(dest, f));
-    if (v.id + ".json" !== f || Object.keys(v.book).join("") !== String(v.id) || reserved[v.id] || book[v.id])
+    if (
+      !Number.isInteger(v.id) ||
+      v.id + ".json" !== f ||
+      Object.keys(v.book).length !== 1 ||
+      !Object.hasOwn(v.book, v.id) ||
+      reserved[v.id] ||
+      v.book[v.id]?.demo ||
+      !/^[a-f0-9]{64}$/.test(v.sha256)
+    )
       throw Error("编号冲突 " + f);
     C.validateBook(v.book);
-    book[v.id] = v.book[v.id];
+    rows.push(v);
   }
-  return book;
+  return rows;
 }
-module.exports = { verify, register, merge, sha };
+function merge(dest) {
+  return Object.fromEntries(records(dest).map((r) => [r.id, r.book[r.id]]));
+}
+module.exports = { verify, register, merge, records, sha };
 if (require.main === module) {
   try {
     const [dest, book, probe, artifact] = process.argv.slice(2);

@@ -1,4 +1,4 @@
-/*! Game Lag Code 1.0.2 · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */
+/*! Game Lag Code 1.1.0 · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */
 (function (root) {
 "use strict";
 const library=Object.create(null);
@@ -1400,7 +1400,7 @@ library["./sampler.js"]=module.exports;
 
 library["./runtime.js"]=module.exports;
 })({exports:{}},key=>library[key]);
-const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"1.0.2"});
+const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"1.1.0"});
 if(typeof module==="object"&&module.exports)module.exports=sdk;
 else root.GameLagCode=root.FrameSlip=sdk;
 })(typeof globalThis!=="undefined"?globalThis:this);

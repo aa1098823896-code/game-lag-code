@@ -114,6 +114,22 @@
       points: v.points.map((p) => publicPoint(p, entry)),
     };
   }
+  function priority(p) {
+    if (p.kind === "base") return 0;
+    return p.kind === "hitch"
+      ? p.gap >= 5000
+        ? 4
+        : p.gap >= 250
+          ? 3
+          : p.gap >= 100
+            ? 2
+            : 1
+      : p.share >= 75 && p.span >= 3
+        ? 3
+        : p.share >= 33
+          ? 2
+          : 1;
+  }
   function analyze(text, book) {
     const s = C.scan(text, book),
       groups = new Map();
@@ -135,20 +151,7 @@
           p.part,
         ].join("/");
         const item = v.display.points[i],
-          severity =
-            p.kind === "hitch"
-              ? p.gap >= 5000
-                ? 4
-                : p.gap >= 250
-                  ? 3
-                  : p.gap >= 100
-                    ? 2
-                    : 1
-              : p.share >= 75 && p.span >= 3
-                ? 3
-                : p.share >= 33
-                  ? 2
-                  : 1;
+          severity = priority(p);
         if (!groups.has(key))
           groups.set(key, {
             key,
@@ -256,5 +259,5 @@
     }
     return lines.join("\n");
   }
-  return { analyze, plain, describe, publicPoint, displayHz };
+  return { analyze, plain, describe, publicPoint, displayHz, priority };
 });

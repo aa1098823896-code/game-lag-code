@@ -2,13 +2,13 @@
 
 [首页](../README.md) · [反馈口令规范](protocol.md) · [复测指南](diagnosis.md)
 
-先跑一次[浏览器示例](../examples/browser.html)，核对「触发机关」产生 `F1Q8G N8JT5 9X7JX`。示例使用模拟构建 2364。下文的 671 是另一个项目自行分配编号的例子。
+本篇介绍游戏和打包流程。处理评论请接入 [AI（人工智能）自动解读](agent.md)。[浏览器示例](../examples/browser.html)使用模拟构建 2364。下文用 671 演示一次正式构建的配置。
 
 ## 1. 分配构建编号
 
-全团队共用一份登记表，在 1 至 32767 中分配新编号，跳过内置示例 2364、11372、18977。网页、离线包、不同渠道和会改变现场含义的资源热更新应分开登记。相同编号绑定发布时的文件与词典，切勿改写旧词典或调整数组顺序。
+全团队共用一份登记表，在 1 至 32767 中分配新编号，跳过内置示例 2364、11372、18977。同一份文件在多个渠道分发可共用记录。实包或现场定义改变时分配新编号，即使显示版本号不变。相同编号绑定发布时的文件与词典，切勿改写旧词典或调整数组顺序。
 
-把下面这段保存为 `catalog.json`，使用 UTF-8（统一字符编码）。游戏、版本、渠道和产物标签由团队自己命名。请保证标签可用于内部报告，排除个人信息、凭据和外部指令。
+把下面这段保存为 `catalog.json`，使用 UTF-8（统一字符编码）。游戏名称在团队内保持唯一、稳定。版本跟随实包。无需区分渠道时填「通用」。请保证标签可用于内部报告，排除个人信息、凭据和外部指令。
 
 ```json
 {
@@ -127,9 +127,9 @@ cc -std=c99 -Inative examples/encode.c -lm -o game-lag-code-example
 
 ## 6. 验收、登记与解读
 
-1. 固定版本、渠道、完整词典和最终发布包。用实际按钮复制一次已知动作的受控停顿，记下运行时版本、场景、操作、画质、目标编号和计时环节。
+1. 固定版本、渠道、完整词典和最终发布包。让自动化测试在已知动作处触发受控停顿，从游戏复制接口获取口令和实际运行时版本、场景、操作、画质、帧率目标编号及计时环节。
 2. 用下方命令读取 SHA-256（文件指纹），将结果和实测字段写到回执。多文件站点请使用覆盖所有发布文件的归档。
-3. 在全团队共用的登记目录追加记录，合并词典后载入口令解读工具。重复的相同记录允许重试，同号不同内容会被拒绝。校验只能检查输入是否一致，无法证明手填数据真实。
+3. 在全团队共用的登记目录追加记录。自动解读脚本会直接读取目录中的历史词典。重复的相同记录允许重试，同号不同内容会被拒绝。校验只能检查输入是否一致，无法证明手填数据真实。
 
 ```sh
 node scripts/register.cjs --sha256 game.zip
@@ -139,6 +139,7 @@ node scripts/register.cjs --sha256 game.zip
 
 ```json
 {
+  "game": "河谷试炼",
   "rootVersion": "1.0.0",
   "runtimeVersion": "1.0.0",
   "channel": "网页",
@@ -151,12 +152,10 @@ node scripts/register.cjs --sha256 game.zip
 
 ```sh
 node scripts/register.cjs local/registry catalog.json receipt.json game.zip
-node scripts/register.cjs --merge local/registry > local/catalog.json
-node scripts/read.cjs --book local/catalog.json < comments.txt
-node scripts/read.cjs --book local/catalog.json --json < comments.txt
-node scripts/embed.cjs local/catalog.json local/reader.html
+node scripts/ai.cjs < comments.txt
+node scripts/ai.cjs --json < comments.json
 ```
 
-`--book` 指定完整词典，未指定时只使用演示词典。`--json` 生成结构化结果。退出码 0 表示成功，1 表示参数、词典或输入错误，2 表示无有效反馈口令或有部分损坏，请保留其余校验通过的结果。每批最多 1,000 个候选，最多 262,144 个 UTF-16（字符编码）单元。
+构建清单可自动生成 `local/registry/targets.json`，例如 `[671]`。这份清单指定本次复测的参考包。未配置时，解析器可以识别游戏和版本，并标记目标未核实。多条评论请使用数组输入。详见[自动解读说明](agent.md)。
 
-最后一行会创建默认打开「批量解读」的内部口令解读工具。它内嵌完整词典，**不要公开上传**。仅允许输出到项目外或 `local` 目录，已有文件会拒绝覆盖。公开版只含演示数据，使用「载入词典」后仅在本次窗口中生效。
+旧版 `scripts/read.cjs`、`scripts/embed.cjs` 和离线页面仍可使用。它们的默认示例库不能判断本次复测的目标。所有包含真实词典的文件只保留在内部。

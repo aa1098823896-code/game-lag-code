@@ -25,6 +25,7 @@ try {
   meter.interval(123, context, { logic: 101 });
   const code = meter.code();
   const probe = {
+    game: entry.game,
     rootVersion: "2.0.1",
     runtimeVersion: "2.0.1",
     artifact: entry.artifact,
@@ -36,6 +37,7 @@ try {
   const result = reg.register(dir, book, probe, file);
   a.equal(result, reg.register(dir, book, probe, file));
   a.deepEqual(reg.merge(dir), book);
+  a.throws(() => reg.register(dir, book, { ...probe, game: "另一游戏" }, file), /游戏/);
   a.throws(() => reg.register(dir, book, { ...probe, runtimeVersion: "2.0.0" }, file), /版本/);
   a.throws(() => reg.register(dir, book, { ...probe, channel: "另一个" }, file), /渠道/);
   a.throws(() => reg.register(dir, book, { ...probe, code: "F1Q8G N8JT5 9X7JX" }, file), /构建号/);
