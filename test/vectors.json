@@ -1,0 +1,208 @@
+[
+  {
+    "id": "flat",
+    "raw": {
+      "release": 2364,
+      "os": 4,
+      "ram": 3,
+      "points": [
+        {
+          "kind": "base",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "fps": 60,
+          "seconds": 5
+        }
+      ]
+    },
+    "code": "F1Q8G 7H2TN Y27XR"
+  },
+  {
+    "id": "sample",
+    "raw": {
+      "release": 2364,
+      "os": 2,
+      "ram": 1,
+      "points": [
+        {
+          "kind": "hitch",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "action": 1,
+          "part": 2,
+          "cost": 110,
+          "age": 2.22,
+          "gap": 128,
+          "hits": 1
+        }
+      ]
+    },
+    "code": "F1Q8G N8JT5 9X7JX"
+  },
+  {
+    "id": "single-full",
+    "full": true,
+    "raw": {
+      "release": 2364,
+      "os": 2,
+      "ram": 1,
+      "points": [
+        {
+          "kind": "hitch",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "action": 1,
+          "part": 2,
+          "cost": 110,
+          "age": 2.22,
+          "gap": 128,
+          "hits": 1
+        }
+      ]
+    },
+    "code": "F2Q8G M9XG6 V1Q5Q 9Z5K1"
+  },
+  {
+    "id": "duel",
+    "raw": {
+      "release": 11372,
+      "os": 1,
+      "ram": 2,
+      "points": [
+        {
+          "kind": "hitch",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "action": 1,
+          "part": 4,
+          "cost": 129,
+          "age": 4.61,
+          "gap": 143,
+          "hits": 1
+        },
+        {
+          "kind": "hitch",
+          "scene": 2,
+          "rate": 6,
+          "profile": 1,
+          "action": 2,
+          "part": 2,
+          "cost": 98,
+          "age": 1.5,
+          "gap": 114,
+          "hits": 1
+        }
+      ]
+    },
+    "code": "F2WX2 Y75Y3 KP45C 0H9ZZ"
+  },
+  {
+    "id": "steady",
+    "raw": {
+      "release": 2364,
+      "os": 4,
+      "ram": 3,
+      "points": [
+        {
+          "kind": "slow",
+          "scene": 2,
+          "rate": 6,
+          "profile": 1,
+          "action": 0,
+          "part": 4,
+          "cost": 28,
+          "fps": 25,
+          "span": 3,
+          "share": 100
+        },
+        {
+          "kind": "hitch",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "action": 0,
+          "part": 15,
+          "cost": 4,
+          "age": 7.5,
+          "gap": 120,
+          "hits": 1
+        }
+      ]
+    },
+    "code": "F3Q8G 8Y0FP W4R9M 8Y9MM M0G9B"
+  },
+  {
+    "id": "split",
+    "raw": {
+      "release": 11372,
+      "os": 1,
+      "ram": 1,
+      "points": [
+        {
+          "kind": "slow",
+          "scene": 5,
+          "rate": 6,
+          "profile": 1,
+          "action": 0,
+          "part": 4,
+          "cost": 28,
+          "fps": 25,
+          "span": 3,
+          "share": 100
+        },
+        {
+          "kind": "hitch",
+          "scene": 2,
+          "rate": 6,
+          "profile": 2,
+          "action": 6,
+          "part": 7,
+          "cost": 114,
+          "age": 1.5,
+          "gap": 147,
+          "hits": 1
+        }
+      ]
+    },
+    "code": "F4WX2 R12F8 W4R9M 8X9ZK W1Y9W 4T9VM"
+  },
+  {
+    "id": "rhythm",
+    "raw": {
+      "release": 18977,
+      "os": 2,
+      "ram": 0,
+      "points": [
+        {
+          "kind": "hitch",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "action": 0,
+          "part": 3,
+          "cost": 185,
+          "age": 1.5,
+          "gap": 186,
+          "hits": 1
+        },
+        {
+          "kind": "hitch",
+          "scene": 1,
+          "rate": 6,
+          "profile": 1,
+          "action": 1,
+          "part": 1,
+          "cost": 163,
+          "age": 3.19,
+          "gap": 180,
+          "hits": 1
+        }
+      ]
+    },
+    "code": "F6R9S D6VZ5 52M9C 65C33"
+  }
+]

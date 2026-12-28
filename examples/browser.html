@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'"
+    />
+    <title>帧签 FrameSlip · 游戏接入示例</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        background: #f1f5fb;
+        color: #14273e;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        margin: 0;
+        padding: 36px 16px;
+      }
+      main {
+        max-width: 650px;
+        margin: 0 auto;
+      }
+      h1 {
+        font-size: 24px;
+        margin: 0 0 8px;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 8px;
+      }
+      section {
+        background: #fff;
+        border: 1px solid #d9e0ec;
+        border-radius: 18px;
+        padding: 20px;
+        margin: 16px 0;
+      }
+      p {
+        margin: 8px 0;
+        color: #54637a;
+        font-size: 14px;
+      }
+      button,
+      select,
+      a {
+        font: inherit;
+      }
+      button,
+      select {
+        border: 1px solid #c7d2e1;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: white;
+        color: inherit;
+        cursor: pointer;
+        max-width: 100%;
+      }
+      button:first-child {
+        background: #2450cf;
+        color: white;
+        border-color: #2450cf;
+      }
+      button:disabled {
+        opacity: 0.5;
+      }
+      textarea,
+      pre {
+        width: 100%;
+        font-size: 16px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        color: #193868;
+        background: #eef4ff;
+        border: 0;
+        border-radius: 10px;
+        padding: 12px;
+        margin: 8px 0;
+        word-break: break-word;
+      }
+      textarea {
+        font-size: 18px;
+        font-family: ui-monospace, monospace;
+      }
+      #status {
+        color: #007051;
+        min-height: 1.7em;
+      }
+      summary {
+        cursor: pointer;
+        font-size: 14px;
+      }
+      a {
+        color: #214cb5;
+      }
+      label {
+        display: block;
+        margin: 0 0 8px;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      .over {
+        background: #142b4d;
+        color: #b6f6d8;
+        padding: 13px 15px;
+        border-radius: 14px;
+        margin: 16px 0;
+        min-height: 70px;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 52px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>帧签 · 游戏接入示例</h1>
+      <p>
+        选“浏览器实测”记录本页的真实帧回调，或用已知输入校验接入。合成样本只传入时间值，不会真的让页面卡死。
+      </p>
+      <section>
+        <label for="mode">数据来源</label>
+        <select id="mode">
+          <option value="one">合成 · 触发机关，逻辑停顿</option>
+          <option value="slow">合成 · 持续掉帧和一次停顿</option>
+          <option value="live">浏览器实测 · 本页动画</option>
+        </select>
+        <div class="over">
+          <canvas id="meter" width="900" height="90" aria-label="帧间隔，波峰越高表示耗时越长"></canvas>
+        </div>
+        <p id="note"></p>
+      </section>
+      <section>
+        <h2>性能监测</h2>
+        <p>
+          分享的口令可被他人解读，含版本、平台与内存分档、场景、操作和计时摘要。仅在本机生成，由你决定是否发送。
+        </p>
+        <div class="actions">
+          <button id="copy">复制性能口令</button><button id="again" hidden>继续采样</button>
+        </div>
+        <p id="status" role="status"></p>
+        <textarea hidden readonly id="manual" aria-label="手动复制口令" rows="2"></textarea>
+        <details>
+          <summary>本机详情，未随口令复制</summary>
+          <pre id="details">点击复制性能口令后更新。</pre>
+        </details>
+      </section>
+      <p>
+        作为开发者，可以去
+        <a href="../dist/reader.html" target="_blank" rel="noopener">帧签读码台</a>
+        的“批量读码”粘贴刚复制的内容。
+      </p>
+    </main>
+    <script src="../dist/frameslip.js"></script>
+    <script>
+      "use strict";
+      const $ = (s) => document.getElementById(s);
+      // 这个示例使用演示编号 2364，实际游戏需要独立、永久保留的构建编号。
+      const book = {
+        2364: {
+          demo: true,
+          game: "机关试验场",
+          version: "demo-1",
+          channel: "模拟回放",
+          artifact: "fixture-2364",
+          scenes: { 0: "场景未标记", 1: "起重台", 2: "传送带", 3: "升降井", 4: "选关", 5: "控制室" },
+          profiles: { 0: "画质未标记", 1: "标准画质", 2: "节能画质", 3: "精细画质" },
+          actions: {
+            0: "操作未标记",
+            1: "启动机关",
+            2: "切换轨道",
+            3: "移动",
+            4: "打开界面",
+            5: "重置",
+            6: "加速",
+            7: "暂停",
+          },
+          routes: [
+            [1, 0],
+            [2, 0],
+            [3, 0],
+            [4, 0],
+            [1, 1],
+            [2, 1],
+            [3, 1],
+            [1, 2],
+            [2, 3],
+            [2, 6],
+          ],
+          presets: [
+            [1, 0, 1, 6],
+            [2, 0, 1, 6],
+            [3, 0, 1, 6],
+            [4, 0, 1, 6],
+            [1, 1, 1, 6],
+            [2, 1, 1, 6],
+            [3, 1, 1, 6],
+            [1, 2, 1, 6],
+            [2, 3, 1, 6],
+            [2, 6, 1, 6],
+          ],
+        },
+      };
+      const graph = $("meter").getContext("2d");
+      let m,
+        loop = 0,
+        prev = -1,
+        frozen = false,
+        trace = [];
+      function render() {
+        graph.clearRect(0, 0, 900, 90);
+        graph.strokeStyle = "#a8f2cf";
+        graph.lineWidth = 3;
+        graph.beginPath();
+        const n = trace.length;
+        for (let i = 0; i < n; i++) {
+          const y = 86 - Math.min(82, trace[i] * 0.6);
+          graph.lineTo((i / Math.max(1, n - 1)) * 900, y);
+        }
+        graph.stroke();
+      }
+      const scene = { scene: 0, action: 0, profile: 0, hz: 0 };
+      function live() {
+        if (frozen || document.hidden) return;
+        const t = performance.now();
+        m.begin(t, scene);
+        if (prev >= 0) {
+          trace.push(t - prev);
+          if (trace.length > 220) trace.shift();
+        }
+        prev = t;
+        const draw = performance.now();
+        render();
+        m.cost(4, performance.now() - draw);
+        loop = requestAnimationFrame(live);
+      }
+      function start() {
+        cancelAnimationFrame(loop);
+        m?.dispose();
+        const demo = $("mode").value !== "live";
+        prev = -1;
+        frozen = false;
+        trace = [];
+        $("again").hidden = true;
+        $("status").textContent = "";
+        $("manual").hidden = true;
+        $("manual").value = "";
+        $("details").textContent = "点击复制性能口令后更新。";
+        $("copy").disabled = false;
+        // 合成间隔不依赖页面可见性。真实采样继续过滤隐藏期间。
+        m = FrameSlip.create({
+          release: 2364,
+          book,
+          os: demo ? 2 : 0,
+          ram: demo ? 1 : 0,
+          hz: demo ? 60 : 0,
+          document: demo ? null : document,
+        });
+        if (!demo) {
+          $("note").textContent = "以实际回调为准，目标帧率未知时只估计稳定节奏。点击复制时冻结本次记录。";
+          loop = requestAnimationFrame(live);
+          return;
+        }
+        const feed = (count, dt, k, action, costs) => {
+          for (let i = 0; i < count; i++) {
+            trace.push(dt);
+            m.interval(dt, { scene: k, action, profile: 1 }, costs);
+          }
+        };
+        feed(90, 1000 / 60, 1, 0, { logic: 2, draw: 2 });
+        feed(1, 128, 1, 1, { logic: 110, draw: 3 });
+        if ($("mode").value === "slow") feed(75, 40, 2, 0, { draw: 28 });
+        feed(133, 1000 / 60, 1, 0, { draw: 2, logic: 1 });
+        render();
+        $("note").textContent =
+          $("mode").value === "one"
+            ? "已插入一次 128 毫秒的间隔，逻辑更新占 110 毫秒。"
+            : "另在传送带插入 3 秒持续掉帧，每秒 25 帧。";
+      }
+      $("mode").onchange = start;
+      $("again").onclick = start;
+      document.addEventListener("visibilitychange", () => {
+        cancelAnimationFrame(loop);
+        prev = -1;
+        if (!document.hidden && !frozen && $("mode").value === "live") loop = requestAnimationFrame(live);
+      });
+      $("copy").onclick = async () => {
+        try {
+          if ($("mode").value === "live") {
+            frozen = true;
+            cancelAnimationFrame(loop);
+            m.pause(performance.now());
+            $("again").hidden = false;
+          }
+          const r = m.snapshot(),
+            s = r.local;
+          const pending = FrameSlip.copyCode(r.code, { field: $("manual") });
+          $("details").textContent = [
+            "活动样本 " + s.frames + " 帧",
+            "平均 " + s.fps + " 帧/秒",
+            "第 95 百分位 " + s.p95 + " 毫秒",
+            "第 99 百分位 " + s.p99 + " 毫秒",
+            "最长 " + s.max + " 毫秒",
+            "已知目标的慢帧 " + s.slowCount + " / " + s.known,
+          ].join("\n");
+          const response = await pending;
+          $("status").textContent = response.copied
+            ? "已复制 · 共 " + r.code.length + " 个字符"
+            : "请复制下面已选中的口令";
+        } catch (err) {
+          $("status").textContent = err.message;
+        }
+      };
+      start();
+    </script>
+  </body>
+</html>

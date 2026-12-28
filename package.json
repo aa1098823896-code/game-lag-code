@@ -1,0 +1,25 @@
+{
+  "name": "frameslip",
+  "version": "1.0.0",
+  "description": "Offline game frame diagnostics in 17–35 characters. 帧签 · 可贴进评论区的游戏性能口令。",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aa1098823896-code/FrameSlip.git"
+  },
+  "main": "./dist/frameslip.js",
+  "types": "./index.d.ts",
+  "scripts": {
+    "build": "node scripts/build.cjs",
+    "check": "node scripts/build.cjs --check",
+    "test": "node scripts/build.cjs --check && node test/codec.cjs && node test/registry.cjs && node test/runtime.cjs && node test/cli.cjs && node test/compact.cjs && node test/embed.cjs",
+    "test:native": "node test/native.cjs",
+    "bench": "node test/bench.cjs",
+    "read": "node scripts/read.cjs",
+    "test:types": "tsc --strict --noEmit --target ES2020 --module commonjs --resolveJsonModule test/types.ts"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
