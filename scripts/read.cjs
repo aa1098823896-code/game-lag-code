@@ -31,7 +31,7 @@ async function main() {
   else {
     console.log(report.plain(result));
     for (const x of result.errors.slice(0, 20)) console.error("约第 " + x.at + " 个字符 · " + x.message);
-    if (!result.rows.length) console.error("没有读到校验通过的反馈码。");
+    if (!result.rows.length) console.error("没有读到校验通过的反馈口令。");
   }
   if (!result.rows.length || result.errors.length) process.exitCode = 2;
 }

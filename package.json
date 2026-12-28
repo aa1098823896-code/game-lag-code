@@ -1,7 +1,7 @@
 {
   "name": "game-lag-code",
-  "version": "1.0.1",
-  "description": "游戏卡顿反馈码。玩家复制一串短码，开发者查看哪里卡、卡了多久。Offline game lag reports in 17–35 characters.",
+  "version": "1.0.2",
+  "description": "游戏卡顿反馈口令。玩家复制一条口令，开发者查看哪里卡、卡了多久。Offline game lag reports in 17–35 characters.",
   "license": "MIT",
   "private": true,
   "repository": {

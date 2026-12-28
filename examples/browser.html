@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>游戏卡顿反馈码 · 游戏接入示例</title>
+    <title>游戏卡顿反馈口令 · 接入示例</title>
     <style>
       * {
         box-sizing: border-box;
@@ -123,7 +123,7 @@
   </head>
   <body>
     <main>
-      <h1>游戏卡顿反馈码 · 游戏接入示例</h1>
+      <h1>游戏卡顿反馈口令 · 接入示例</h1>
       <p>
         选“浏览器实测”记录本页的真实帧回调，或用已知输入校验接入。合成样本只传入时间值，不会真的让页面卡死。
       </p>
@@ -142,22 +142,22 @@
       <section>
         <h2>反馈游戏卡顿</h2>
         <p>
-          反馈码记录游戏版本、平台、内存档位、场景、操作和耗时。任何人都能解读，由你决定是否分享。
+          反馈口令记录游戏版本、平台、内存档位、场景、操作和耗时。任何人都能解读，由你决定是否分享。
         </p>
         <div class="actions">
-          <button id="copy">复制卡顿反馈码</button><button id="again" hidden>继续采样</button>
+          <button id="copy">复制反馈口令</button><button id="again" hidden>继续采样</button>
         </div>
         <p id="status" role="status"></p>
-        <textarea hidden readonly id="manual" aria-label="手动复制反馈码" rows="2"></textarea>
+        <textarea hidden readonly id="manual" aria-label="手动复制反馈口令" rows="2"></textarea>
         <details>
-          <summary>本机详情，未随反馈码复制</summary>
-          <pre id="details">点击复制卡顿反馈码后更新。</pre>
+          <summary>本机详情，未随反馈口令复制</summary>
+          <pre id="details">点击「复制反馈口令」后更新。</pre>
         </details>
       </section>
       <p>
         开发者可以在
-        <a href="../dist/reader.html" target="_blank" rel="noopener">反馈码解读工具</a>
-        的“批量读码”里粘贴反馈码。
+        <a href="../dist/reader.html" target="_blank" rel="noopener">反馈口令解读工具</a>
+        的“批量解读”里粘贴反馈口令。
       </p>
     </main>
     <script src="../dist/game-lag-code.js"></script>
@@ -254,7 +254,7 @@
         $("status").textContent = "";
         $("manual").hidden = true;
         $("manual").value = "";
-        $("details").textContent = "点击复制卡顿反馈码后更新。";
+        $("details").textContent = "点击「复制反馈口令」后更新。";
         $("copy").disabled = false;
         // 合成间隔不依赖页面可见性。真实采样继续过滤隐藏期间。
         m = GameLagCode.create({
@@ -315,7 +315,7 @@
           const response = await pending;
           $("status").textContent = response.copied
             ? "已复制 · 共 " + r.code.length + " 个字符"
-            : "请复制下面已选中的反馈码";
+            : "请复制下面已选中的反馈口令";
         } catch (err) {
           $("status").textContent = err.message;
         }

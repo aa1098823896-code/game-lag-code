@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>游戏卡顿反馈码 · 离线解读</title>
+    <title>游戏卡顿反馈口令 · 离线解读</title>
     <style>
       :root {
         --bg: #f4f6f9;
@@ -818,6 +818,17 @@
           padding: 8px 10px;
         }
       }
+      @media (max-width: 340px) {
+        .brand h1 {
+          font-size: 16px;
+        }
+        .choose {
+          padding-inline: 7px;
+        }
+        .bar {
+          column-gap: 8px;
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         button,
         select {
@@ -833,11 +844,11 @@
           <div class="logo">
             <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 15h5l4-10 5 18 4-12 2 4h4" /></svg>
           </div>
-          <h1>游戏卡顿反馈码</h1>
+          <h1>游戏卡顿反馈口令</h1>
         </div>
         <nav aria-label="用途">
           <button id="tabDemo" aria-pressed="true">样例演示</button
-          ><button id="tabBatch" aria-pressed="false">批量读码</button>
+          ><button id="tabBatch" aria-pressed="false">批量解读</button>
         </nav>
         <div class="offline">
           <div class="status">
@@ -864,7 +875,7 @@
             <h2>游戏哪里卡了？</h2>
             <span class="notice">模拟数据</span>
           </div>
-          <p>选一个例子，看看反馈码里记录了哪个场景、什么操作、卡了多久。</p>
+          <p>选一个例子，看看当时在哪个场景、做了什么、卡了多久。</p>
         </div>
         <div class="layout">
           <div class="cardstack">
@@ -877,13 +888,13 @@
               <div class="line">
                 <button id="copyCode">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13v14H7zM16 4V3H3v14h1" /></svg
-                  >复制反馈码
+                  >复制反馈口令
                 </button>
-                <div class="hint">只复制字母、数字和空格</div>
+                <div class="hint">只含字母、数字和空格</div>
               </div>
             </section>
             <section class="box">
-              <h3>反馈码有多长？</h3>
+              <h3>反馈口令有多长？</h3>
               <div class="choices" id="lengths">
                 <button data-id="sample"><b>17 字符</b>常见停顿</button
                 ><button data-id="duel"><b>23 字符</b>两处卡顿</button>
@@ -911,12 +922,12 @@
       <div id="batch" hidden>
         <div class="intro">
           <h2>粘贴评论，查看卡顿位置</h2>
-          <p>粘贴一条或多条评论。相同反馈码合并显示，残缺内容单独标出，原文不写入文件。</p>
+          <p>粘贴一条或多条评论。相同的口令会合并显示，残缺内容单独标出，原文不写入文件。</p>
         </div>
         <section class="box">
           <div class="line">
             <label for="input"><strong>评论原文</strong></label
-            ><span class="tiny">单批最多 1,000 条反馈码</span>
+            ><span class="tiny">单批最多 1,000 条反馈口令</span>
           </div>
           <textarea
             id="input"
@@ -964,14 +975,14 @@
       </section>
       <footer class="fine">
         <span
-          >任何人都能解读反馈码。码里没有账号、设备编号、精确机型或操作轨迹。相同的反馈码可能来自不同玩家。</span
+          >任何人都能解读反馈口令。其中不含账号、设备编号、精确机型或操作轨迹。相同口令可能来自不同玩家。</span
         ><span id="booksize"></span>
       </footer>
     </main>
     <div class="toast" role="status" id="toast" hidden></div>
     <script>
-      /*! Game Lag Code 1.0.1 · 游戏卡顿反馈码 | MIT | github.com/aa1098823896-code/game-lag-code */
-/*! Game Lag Code · 游戏卡顿反馈码 | Wire format v1 | MIT */
+      /*! Game Lag Code 1.0.2 · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */
+/*! Game Lag Code · 游戏卡顿反馈口令 | Wire format v1 | MIT */
 (function (root, make) {
   const api = make();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -1029,7 +1040,7 @@
   // F 是协议代际。第二位表示段数及构建号的最高位。总位数包含另外编码的 2 个类型位。
   function packText(bits) {
     const type = parseInt(bits.slice(0, 2), 2);
-    if (bits.length !== 17 + 23 * (type + 2)) throw Error("反馈码位宽错误");
+    if (bits.length !== 17 + 23 * (type + 2)) throw Error("反馈口令位宽错误");
     let out = "F" + (type + 1 + 4 * Number(bits[2])) + group(parseInt(bits.slice(3, 17), 2), 3);
     for (let i = 17; i < bits.length; i += 23) out += " " + group(parseInt(bits.slice(i, i + 23), 2), 5);
     return out;
@@ -1038,7 +1049,7 @@
     if (!/^F[1-8]/.test(s)) throw Error("未知格式，请检查前缀或更新解析器");
     const x = Number(s[1]) - 1,
       type = x % 4;
-    if (s.length !== sizes[type]) throw Error("反馈码缺字或多字，请重新复制");
+    if (s.length !== sizes[type]) throw Error("反馈口令缺字或多字，请重新复制");
     let bits = bin(type, 2) + (x >> 2) + unpackGroup(s.slice(2, 5));
     for (let i = 5; i < s.length; i += 5) bits += unpackGroup(s.slice(i, i + 5));
     return { bits, type };
@@ -1311,7 +1322,7 @@
       .replace(/O/g, "0");
   }
   function decode(text, book) {
-    if (typeof text !== "string" || text.length > 512) throw Error("请粘贴一条完整反馈码");
+    if (typeof text !== "string" || text.length > 512) throw Error("请粘贴一条完整反馈口令");
     const s = canon(norm(text));
     const { type, bits } = unpackText(s);
     const payload = bits.slice(0, -16);
@@ -1440,8 +1451,8 @@
         else break;
       }
       if (word.length < 3 && i - start <= 3) continue;
-      if (n === 9 || n === 0) bad = "未识别的反馈码前缀";
-      if (word.length === need && /[A-Z0-9]/.test(raw[i] || "")) bad = "反馈码后多了字符，请检查分隔";
+      if (n === 9 || n === 0) bad = "未识别的反馈口令前缀";
+      if (word.length === need && /[A-Z0-9]/.test(raw[i] || "")) bad = "反馈口令后多了字符，请检查分隔";
       try {
         if (bad) throw Error(bad);
         const v = decode(word, book);
@@ -1456,14 +1467,14 @@
         }
         match.lastIndex = i;
       } catch (e) {
-        // first、file、flight 等普通英文单词不得被当成损坏的反馈码。
+        // first、file、flight 等普通英文单词不得被当成损坏的反馈口令。
         if (/[IL]/.test(m[0][1]) || !/^[F][0-9][0-9BCDFGHJKMNPQRSTVWXYZ]{2}/.test(canon(word))) continue;
         if (start >= badUntil) {
           errors.push({ at: start + 1, message: e.message });
           const boundary = raw.indexOf("\n", start);
           badUntil = boundary < 0 ? i : Math.min(i, boundary);
         }
-        // 从前缀后继续查找，绝不能跳到残码所期待的尾端。即使只缺一位也能找回后面的整码。
+        // 从前缀后继续查找，避免残缺口令吞掉后面的完整口令。
       }
     }
     return { rows, repeat, errors };
@@ -1747,7 +1758,7 @@
   }
   function plain(s) {
     const lines = [
-      "游戏卡顿反馈码 · 离线解读",
+      "游戏卡顿反馈口令 · 离线解读",
       "不同摘要 " +
         s.rows.length +
         " 条，重复 " +
@@ -1757,7 +1768,7 @@
         " 条，异常现场 " +
         s.incidents +
         " 处。",
-      "只根据以下结构化摘要列出复现步骤、证据、未知和先做的对照。数值含分档近似。同码不等于同一人，评论数量不能换算故障率。",
+      "只根据以下结构化摘要列出复现步骤、证据、未知和先做的对照。数值含分档近似。相同口令可能来自不同玩家，评论数量不能换算故障率。",
     ];
     if (s.groups.length) {
       lines.push("优先复测");
@@ -1795,7 +1806,7 @@
           d.platform +
           " · " +
           d.memory +
-          " · 此码出现 " +
+          " · 这条口令出现 " +
           v.copies +
           " 次",
       );
@@ -1838,7 +1849,7 @@
     </script>
     <script>
       const initialBook = {"2364":{"demo":true,"game":"机关试验场","version":"demo-1","channel":"模拟回放","artifact":"fixture-2364","scenes":{"0":"场景未标记","1":"起重台","2":"传送带","3":"升降井","4":"选关","5":"控制室"},"profiles":{"0":"画质未标记","1":"标准画质","2":"节能画质","3":"精细画质"},"actions":{"0":"操作未标记","1":"启动机关","2":"切换轨道","3":"移动","4":"打开界面","5":"重置","6":"加速","7":"暂停"},"routes":[[1,0],[2,0],[3,0],[4,0],[1,1],[2,1],[3,1],[1,2],[2,3],[2,6]],"presets":[[1,0,1,6],[2,0,1,6],[3,0,1,6],[4,0,1,6],[1,1,1,6],[2,1,1,6],[3,1,1,6],[1,2,1,6],[2,3,1,6],[2,6,1,6]]},"11372":{"demo":true,"game":"港湾演习","version":"demo-1","channel":"模拟回放","artifact":"fixture-11372","scenes":{"0":"场景未标记","1":"码头入口","2":"防波堤","3":"船坞","4":"选择装备","5":"海岸步道"},"profiles":{"0":"画质未标记","1":"标准画质","2":"节能画质","3":"精细画质"},"actions":{"0":"操作未标记","1":"开闸","2":"发射","3":"转向","4":"瞄准","5":"回港","6":"释放信号弹","7":"部署"},"routes":[[1,1],[2,2],[2,3],[2,6],[2,0],[1,0],[3,0],[5,0]],"presets":[[1,1,1,6],[2,2,1,6],[2,3,1,6],[2,6,1,6],[2,0,1,6],[1,0,1,6],[3,0,1,6],[5,0,1,6]]},"18977":{"demo":true,"game":"节拍练习室","version":"demo-1","channel":"模拟回放","artifact":"fixture-18977","scenes":{"0":"场景未标记","1":"合奏厅","2":"排练间","3":"调音室","4":"曲目列表","5":"练习台"},"profiles":{"0":"画质未标记","1":"标准画质","2":"节能画质","3":"精细画质"},"actions":{"0":"操作未标记","1":"敲击","2":"和弦","3":"切换乐器","4":"切换灯光","5":"重练","6":"开始","7":"暂停"},"routes":[[1,1],[1,0],[1,2],[2,1],[3,4],[5,5],[4,6],[5,1]],"presets":[[1,1,1,6],[1,0,1,6],[1,2,1,6],[2,1,1,6],[3,4,1,6],[5,5,1,6],[4,6,1,6],[5,1,1,6]]}},
-        samples = [{"id":"duel","label":"港湾演习 · 开闸与发射时卡顿","code":"F2WX2 Y75Y3 KP45C 0H9ZZ"},{"id":"rhythm","label":"合奏厅 · 敲击与背景更新","code":"F6R9S D6VZ5 52M9C 65C33"},{"id":"split","label":"海岸步道持续掉帧，降档后发射信号弹时突停","code":"F4WX2 R12F8 W4R9M 8X9ZK W1Y9W 4T9VM"},{"id":"sample","label":"示范反馈码 · 触发机关卡顿","code":"F1Q8G N8JT5 9X7JX"},{"id":"drawUnknown","label":"前台卡住，只有少量绘制耗时","code":"F1WX2 7N2NR X7NX0"},{"id":"context","label":"图形上下文丢失","code":"F5R9S 8CY7W C7S3H"},{"id":"repeats","label":"多次重练时的重复输入停顿","code":"F6R9S 7H3SD T3M3S VP2B9"},{"id":"cap30","label":"游戏明确锁定 30 帧，稳定运行","code":"F1Q8G 7H2QH NH2J0"},{"id":"bothslow","label":"不同场景中两段持续掉帧","code":"F4Q8G 8X9XD W4R9N 9T3SV K4K4D ZM48S"},{"id":"low","label":"目标未知，低速回调","code":"F1Q8G 7H2NS 6FJ9F"},{"id":"afterPause","label":"暂停后重新估计高刷新节奏","code":"F1Q8G 7H3RX Y73NN"},{"id":"variable","label":"帧率目标在前台从 120 调为 60","code":"F1Q8G 7H3KH Y84ZG"},{"id":"mixedSlow","label":"持续慢帧中夹杂一次独立长停顿","code":"F3Q8G 8Y0FP W4R3D GP66F 9TF41"},{"id":"wait","label":"无计时证据的前台中断","code":"F1Q8G 7H3DG C9B4P"},{"id":"pauseOnly","label":"不足一秒的短样本","code":"F1Q8G 7H2TN B6R8V"},{"id":"fifty","label":"目标 60，传送带持续 50 帧","code":"F2Q8G 8Y0FP W5M8W 9M3BR"},{"id":"ninety","label":"目标 120，稳定回落为 90 帧","code":"F2Q8G 8Y0FS V0J7Q QV5G2"},{"id":"mild90","label":"目标 90，稳定回落为 72 帧","code":"F2Q8G 8X9XG W6D9J QY4R9"},{"id":"shiver","label":"偶尔慢半拍，短时抖动有补偿","code":"F1Q8G 7H2TN Y27XR"},{"id":"sparse","label":"平稳中偶发一帧偏慢","code":"F1Q8G 7H2TN Y27XR"},{"id":"brief","label":"不足一秒的小幅帧率变化","code":"F1Q8G 7H2TN Y27XR"},{"id":"clip","label":"低内存配置下记录提前滚出","code":"F1Q8G 7H3KH Y84ZG"},{"id":"flat","label":"稳定每秒 60 帧","code":"F1Q8G 7H2TN Y27XR"},{"id":"paint","label":"一次 128 毫秒长帧，绘制占 110 毫秒","code":"F1Q8G 7H7RC B50KK"},{"id":"sim","label":"相同长帧，逻辑占 110 毫秒","code":"F1Q8G 7H5BX B77ZJ"},{"id":"backdrop","label":"相同长帧，背景占 110 毫秒","code":"F1Q8G 7H6JN B63WD"},{"id":"input","label":"相同长帧，按下处理占 110 毫秒","code":"F1Q8G 7S5SS B02BM"},{"id":"outside","label":"相同长帧，已计时工作仅 4 毫秒","code":"F1Q8G 7K1SR V0X9N"},{"id":"partial","label":"260 毫秒长帧，已计时工作仅 20 毫秒","code":"F1Q8G 7K2BB X8JG1"},{"id":"triple","label":"同一场景的三个独立卡点","code":"F2Q8G 7H5DN SX69V J68RM"},{"id":"crowded","label":"同场景三次长帧，随后另一场景也卡","code":"F3Q8G 7H2FP 5W4W4 6BP0V B01JS"},{"id":"steady","label":"一次 120 毫秒停顿与另一处连续 3 秒每秒 25 帧","code":"F3Q8G 8Y0FP W4R9M 8Y9MM M0G9B"},{"id":"longrun","label":"一分钟内短暂持续掉帧，其他时间流畅","code":"F2Q8G 8Y0FP W4R9M 9F9GX"},{"id":"menu","label":"开场三次大停顿后实战只卡一次","code":"F1Q8G 7H4XC C6GW1"},{"id":"high","label":"先每秒 120 帧，再每三次漏一次刷新","code":"F2Q8G 8Y0FS 5S6S2 2Q2FC"},{"id":"refresh","label":"先每秒 120 帧，暂停后切换至每秒 60 帧","code":"F1Q8G 7H3KH Y84ZG"},{"id":"slow60","label":"稳定每秒 60 帧后，连续 3 秒每帧 24 毫秒","code":"F2Q8G 8Y0FP 5P5Y8 9Q9FD"},{"id":"whereA","label":"两个场景中，仅甲场景连续 3 秒每帧 24 毫秒","code":"F2Q8G 8X9XD W5F7Y 9G6ZK"},{"id":"whereB","label":"两个场景中，仅乙场景连续 3 秒每帧 24 毫秒","code":"F2Q8G 8Y0FP W5F7Y 8Y8PQ"},{"id":"pause","label":"有明确暂停信号的 30 秒后台","code":"F1Q8G 7H2TN Y27XR"},{"id":"freeze","label":"无暂停信号的前台冻结 5.5 秒","code":"F1Q8G 7K2HY V6N1J"},{"id":"late","label":"卡顿后 85 秒才复制","code":"F2Q8G 7H2FP 5Y0W4 3R63P"},{"id":"short","label":"新场景约 193 毫秒，其中有一帧 60 毫秒","code":"F1Q8G 7N1WM T7W4Z"},{"id":"repeat","label":"独立停顿发生在相隔半秒以内","code":"F2Q8G 7H4XC N0KN5 R8H0S"},{"id":"old","label":"连续游玩超过 3 分钟后再复制","code":"F1Q8G 7H3KH Y84ZG"}];
+        samples = [{"id":"duel","label":"港湾演习 · 开闸与发射时卡顿","code":"F2WX2 Y75Y3 KP45C 0H9ZZ"},{"id":"rhythm","label":"合奏厅 · 敲击与背景更新","code":"F6R9S D6VZ5 52M9C 65C33"},{"id":"split","label":"海岸步道持续掉帧，降档后发射信号弹时突停","code":"F4WX2 R12F8 W4R9M 8X9ZK W1Y9W 4T9VM"},{"id":"sample","label":"示范反馈口令 · 触发机关卡顿","code":"F1Q8G N8JT5 9X7JX"},{"id":"drawUnknown","label":"前台卡住，只有少量绘制耗时","code":"F1WX2 7N2NR X7NX0"},{"id":"context","label":"图形上下文丢失","code":"F5R9S 8CY7W C7S3H"},{"id":"repeats","label":"多次重练时的重复输入停顿","code":"F6R9S 7H3SD T3M3S VP2B9"},{"id":"cap30","label":"游戏明确锁定 30 帧，稳定运行","code":"F1Q8G 7H2QH NH2J0"},{"id":"bothslow","label":"不同场景中两段持续掉帧","code":"F4Q8G 8X9XD W4R9N 9T3SV K4K4D ZM48S"},{"id":"low","label":"目标未知，低速回调","code":"F1Q8G 7H2NS 6FJ9F"},{"id":"afterPause","label":"暂停后重新估计高刷新节奏","code":"F1Q8G 7H3RX Y73NN"},{"id":"variable","label":"帧率目标在前台从 120 调为 60","code":"F1Q8G 7H3KH Y84ZG"},{"id":"mixedSlow","label":"持续慢帧中夹杂一次独立长停顿","code":"F3Q8G 8Y0FP W4R3D GP66F 9TF41"},{"id":"wait","label":"无计时证据的前台中断","code":"F1Q8G 7H3DG C9B4P"},{"id":"pauseOnly","label":"不足一秒的短样本","code":"F1Q8G 7H2TN B6R8V"},{"id":"fifty","label":"目标 60，传送带持续 50 帧","code":"F2Q8G 8Y0FP W5M8W 9M3BR"},{"id":"ninety","label":"目标 120，稳定回落为 90 帧","code":"F2Q8G 8Y0FS V0J7Q QV5G2"},{"id":"mild90","label":"目标 90，稳定回落为 72 帧","code":"F2Q8G 8X9XG W6D9J QY4R9"},{"id":"shiver","label":"偶尔慢半拍，短时抖动有补偿","code":"F1Q8G 7H2TN Y27XR"},{"id":"sparse","label":"平稳中偶发一帧偏慢","code":"F1Q8G 7H2TN Y27XR"},{"id":"brief","label":"不足一秒的小幅帧率变化","code":"F1Q8G 7H2TN Y27XR"},{"id":"clip","label":"低内存配置下记录提前滚出","code":"F1Q8G 7H3KH Y84ZG"},{"id":"flat","label":"稳定每秒 60 帧","code":"F1Q8G 7H2TN Y27XR"},{"id":"paint","label":"一次 128 毫秒长帧，绘制占 110 毫秒","code":"F1Q8G 7H7RC B50KK"},{"id":"sim","label":"相同长帧，逻辑占 110 毫秒","code":"F1Q8G 7H5BX B77ZJ"},{"id":"backdrop","label":"相同长帧，背景占 110 毫秒","code":"F1Q8G 7H6JN B63WD"},{"id":"input","label":"相同长帧，按下处理占 110 毫秒","code":"F1Q8G 7S5SS B02BM"},{"id":"outside","label":"相同长帧，已计时工作仅 4 毫秒","code":"F1Q8G 7K1SR V0X9N"},{"id":"partial","label":"260 毫秒长帧，已计时工作仅 20 毫秒","code":"F1Q8G 7K2BB X8JG1"},{"id":"triple","label":"同一场景的三个独立卡点","code":"F2Q8G 7H5DN SX69V J68RM"},{"id":"crowded","label":"同场景三次长帧，随后另一场景也卡","code":"F3Q8G 7H2FP 5W4W4 6BP0V B01JS"},{"id":"steady","label":"一次 120 毫秒停顿与另一处连续 3 秒每秒 25 帧","code":"F3Q8G 8Y0FP W4R9M 8Y9MM M0G9B"},{"id":"longrun","label":"一分钟内短暂持续掉帧，其他时间流畅","code":"F2Q8G 8Y0FP W4R9M 9F9GX"},{"id":"menu","label":"开场三次大停顿后实战只卡一次","code":"F1Q8G 7H4XC C6GW1"},{"id":"high","label":"先每秒 120 帧，再每三次漏一次刷新","code":"F2Q8G 8Y0FS 5S6S2 2Q2FC"},{"id":"refresh","label":"先每秒 120 帧，暂停后切换至每秒 60 帧","code":"F1Q8G 7H3KH Y84ZG"},{"id":"slow60","label":"稳定每秒 60 帧后，连续 3 秒每帧 24 毫秒","code":"F2Q8G 8Y0FP 5P5Y8 9Q9FD"},{"id":"whereA","label":"两个场景中，仅甲场景连续 3 秒每帧 24 毫秒","code":"F2Q8G 8X9XD W5F7Y 9G6ZK"},{"id":"whereB","label":"两个场景中，仅乙场景连续 3 秒每帧 24 毫秒","code":"F2Q8G 8Y0FP W5F7Y 8Y8PQ"},{"id":"pause","label":"有明确暂停信号的 30 秒后台","code":"F1Q8G 7H2TN Y27XR"},{"id":"freeze","label":"无暂停信号的前台冻结 5.5 秒","code":"F1Q8G 7K2HY V6N1J"},{"id":"late","label":"卡顿后 85 秒才复制","code":"F2Q8G 7H2FP 5Y0W4 3R63P"},{"id":"short","label":"新场景约 193 毫秒，其中有一帧 60 毫秒","code":"F1Q8G 7N1WM T7W4Z"},{"id":"repeat","label":"独立停顿发生在相隔半秒以内","code":"F2Q8G 7H4XC N0KN5 R8H0S"},{"id":"old","label":"连续游玩超过 3 分钟后再复制","code":"F1Q8G 7H3KH Y84ZG"}];
       "use strict";
 (() => {
   const $ = (id) => document.getElementById(id),
@@ -1911,7 +1922,7 @@
       info[v.type] =
         v.type === 0
           ? "最近 5 秒内的一次停顿命中了已登记的常用现场。场景、操作、画质和目标帧率共用一个编号。"
-          : "最近 5 秒内有两处停顿。词典还原了每处的场景和动作，反馈码保留了两次计时。";
+          : "最近 5 秒内有两处停顿。词典还原了每处的场景和动作，反馈口令保留了两次计时。";
     $("why").textContent = info[v.type];
     for (const button of $("lengths").querySelectorAll("button"))
       button.setAttribute(
@@ -1943,7 +1954,7 @@
   $("done").onclick = hideManual;
   $("copyCode").onclick = async () => {
     const res = await GameLagCode.copyCode($("sampleCode").textContent);
-    if (res.copied) say("反馈码已复制 · " + res.code.length + " 个字符");
+    if (res.copied) say("反馈口令已复制 · " + res.code.length + " 个字符");
     else manual(res.code);
   };
   $("copySample").onclick = () => copyText(R.plain(demoResult));
@@ -2039,8 +2050,8 @@
       $("status").textContent =
         (s.rows.some((v) => v.display.demo) ? "含模拟构建。" : "") +
         (s.rows.length
-          ? "本机解读完成。相同反馈码已合并，数量仅供安排复测。"
-          : "未找到校验通过的反馈码，请检查是否复制完整。");
+          ? "本机解读完成。相同反馈口令已合并，数量仅供安排复测。"
+          : "未找到校验通过的反馈口令，请检查是否复制完整。");
       for (const [n, t] of [
         [s.rows.length, "不同摘要"],
         [s.repeat, "重复"],
@@ -2060,7 +2071,7 @@
         $("faults").append(el("div", "有未登记的构建。请载入对应的原始版本词典，不能用相近版本代替。"));
       $("copySummary").disabled = $("export").disabled = !s.rows.length;
       chunked($("rank"), s.groups, group, "没有可分组的异常场景。");
-      chunked($("details"), s.rows, one, "没有校验通过的反馈码。");
+      chunked($("details"), s.rows, one, "没有校验通过的反馈口令。");
     } catch (e) {
       $("status").textContent = e.message;
     }

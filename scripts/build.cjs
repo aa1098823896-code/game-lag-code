@@ -8,7 +8,7 @@ const codec = require("../src/codec.js");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n?/g, "\n");
 const check = process.argv.includes("--check");
-const banner = "/*! Game Lag Code " + version + " · 游戏卡顿反馈码 | MIT | github.com/aa1098823896-code/game-lag-code */\n";
+const banner = "/*! Game Lag Code " + version + " · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */\n";
 const source = (name) => read("src/" + name + ".js");
 function emit(name, contents) {
   const dest = path.join(root, "dist", name);
@@ -75,7 +75,7 @@ function reader(extra) {
     UI:
       read("web/app.js") +
       (extra
-        ? '\ndocument.title="游戏卡顿反馈码 · 内部读码台";document.getElementById("tabBatch").click();document.getElementById("input").focus();'
+        ? '\ndocument.title="游戏卡顿反馈口令 · 内部版";document.getElementById("tabBatch").click();document.getElementById("input").focus();'
         : ""),
     MODE: extra ? "内部词典" : "仅本机处理",
     BOOK: literal(catalog),

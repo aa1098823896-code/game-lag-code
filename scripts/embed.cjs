@@ -24,7 +24,7 @@ if (require.main === module) {
     const [source, destination, ...rest] = process.argv.slice(2);
     if (rest.length) throw Error("请仅提供词典路径和输出文件名。");
     const n = embed(source, destination);
-    console.log("已生成内部读码台，内含 " + n + " 个自定义构建。请勿公开此文件。");
+    console.log("已生成内部口令解读工具，内含 " + n + " 个自定义构建。请勿公开此文件。");
   } catch (err) {
     console.error(err.message);
     process.exitCode = 1;

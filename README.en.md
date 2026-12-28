@@ -1,4 +1,4 @@
-# Game Lag Code · 游戏卡顿反馈码
+# Game Lag Code · 游戏卡顿反馈口令
 
 [中文说明](README.md) · [Download the offline reader](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/reader.html) · [Download the kit](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip)
 
@@ -25,7 +25,7 @@ console.log(GameLagCode.decode(code, book).points);
 meter.dispose();
 ```
 
-For a browser, load `dist/game-lag-code.js` with a script tag. The browser global is `GameLagCode`. Existing integrations using `FrameSlip` or `dist/frameslip.js` still work. Type declarations are included in [index.d.ts](index.d.ts). Open [examples/browser.html](examples/browser.html) locally to try synthetic input, a live browser loop, or a clipboard failure. The [standalone reader](dist/reader.html) uses Simplified Chinese. Use `批量读码` to paste comments and `解读评论` to analyze. The numeric fields in `GameLagCode.decode` and `GameLagCode.scan` are language independent.
+For a browser, load `dist/game-lag-code.js` with a script tag. The browser global is `GameLagCode`. Existing integrations using `FrameSlip` or `dist/frameslip.js` still work. Type declarations are included in [index.d.ts](index.d.ts). Open [examples/browser.html](examples/browser.html) locally to try synthetic input, a live browser loop, or a clipboard failure. The [standalone reader](dist/reader.html) uses Simplified Chinese. Use `批量解读` to paste comments and `解读评论` to analyze. The numeric fields in `GameLagCode.decode` and `GameLagCode.scan` are language independent.
 
 ## Hook into the frame loop
 

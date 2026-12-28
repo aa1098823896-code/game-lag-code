@@ -1,4 +1,4 @@
-/** Game Lag Code · 游戏卡顿反馈码 | v1. Time values are milliseconds unless specified. */
+/** Game Lag Code · 游戏卡顿反馈口令 | v1. Time values are milliseconds unless specified. */
 export as namespace GameLagCode;
 export as namespace FrameSlip;
 export const version: string;

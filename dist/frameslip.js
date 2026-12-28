@@ -1,9 +1,9 @@
-/*! Game Lag Code 1.0.1 · 游戏卡顿反馈码 | MIT | github.com/aa1098823896-code/game-lag-code */
+/*! Game Lag Code 1.0.2 · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */
 (function (root) {
 "use strict";
 const library=Object.create(null);
 (function(module,require){
-/*! Game Lag Code · 游戏卡顿反馈码 | Wire format v1 | MIT */
+/*! Game Lag Code · 游戏卡顿反馈口令 | Wire format v1 | MIT */
 (function (root, make) {
   const api = make();
   if (typeof module === "object" && module.exports) module.exports = api;
@@ -61,7 +61,7 @@ const library=Object.create(null);
   // F 是协议代际。第二位表示段数及构建号的最高位。总位数包含另外编码的 2 个类型位。
   function packText(bits) {
     const type = parseInt(bits.slice(0, 2), 2);
-    if (bits.length !== 17 + 23 * (type + 2)) throw Error("反馈码位宽错误");
+    if (bits.length !== 17 + 23 * (type + 2)) throw Error("反馈口令位宽错误");
     let out = "F" + (type + 1 + 4 * Number(bits[2])) + group(parseInt(bits.slice(3, 17), 2), 3);
     for (let i = 17; i < bits.length; i += 23) out += " " + group(parseInt(bits.slice(i, i + 23), 2), 5);
     return out;
@@ -70,7 +70,7 @@ const library=Object.create(null);
     if (!/^F[1-8]/.test(s)) throw Error("未知格式，请检查前缀或更新解析器");
     const x = Number(s[1]) - 1,
       type = x % 4;
-    if (s.length !== sizes[type]) throw Error("反馈码缺字或多字，请重新复制");
+    if (s.length !== sizes[type]) throw Error("反馈口令缺字或多字，请重新复制");
     let bits = bin(type, 2) + (x >> 2) + unpackGroup(s.slice(2, 5));
     for (let i = 5; i < s.length; i += 5) bits += unpackGroup(s.slice(i, i + 5));
     return { bits, type };
@@ -343,7 +343,7 @@ const library=Object.create(null);
       .replace(/O/g, "0");
   }
   function decode(text, book) {
-    if (typeof text !== "string" || text.length > 512) throw Error("请粘贴一条完整反馈码");
+    if (typeof text !== "string" || text.length > 512) throw Error("请粘贴一条完整反馈口令");
     const s = canon(norm(text));
     const { type, bits } = unpackText(s);
     const payload = bits.slice(0, -16);
@@ -472,8 +472,8 @@ const library=Object.create(null);
         else break;
       }
       if (word.length < 3 && i - start <= 3) continue;
-      if (n === 9 || n === 0) bad = "未识别的反馈码前缀";
-      if (word.length === need && /[A-Z0-9]/.test(raw[i] || "")) bad = "反馈码后多了字符，请检查分隔";
+      if (n === 9 || n === 0) bad = "未识别的反馈口令前缀";
+      if (word.length === need && /[A-Z0-9]/.test(raw[i] || "")) bad = "反馈口令后多了字符，请检查分隔";
       try {
         if (bad) throw Error(bad);
         const v = decode(word, book);
@@ -488,14 +488,14 @@ const library=Object.create(null);
         }
         match.lastIndex = i;
       } catch (e) {
-        // first、file、flight 等普通英文单词不得被当成损坏的反馈码。
+        // first、file、flight 等普通英文单词不得被当成损坏的反馈口令。
         if (/[IL]/.test(m[0][1]) || !/^[F][0-9][0-9BCDFGHJKMNPQRSTVWXYZ]{2}/.test(canon(word))) continue;
         if (start >= badUntil) {
           errors.push({ at: start + 1, message: e.message });
           const boundary = raw.indexOf("\n", start);
           badUntil = boundary < 0 ? i : Math.min(i, boundary);
         }
-        // 从前缀后继续查找，绝不能跳到残码所期待的尾端。即使只缺一位也能找回后面的整码。
+        // 从前缀后继续查找，避免残缺口令吞掉后面的完整口令。
       }
     }
     return { rows, repeat, errors };
@@ -1400,7 +1400,7 @@ library["./sampler.js"]=module.exports;
 
 library["./runtime.js"]=module.exports;
 })({exports:{}},key=>library[key]);
-const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"1.0.1"});
+const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"1.0.2"});
 if(typeof module==="object"&&module.exports)module.exports=sdk;
 else root.GameLagCode=root.FrameSlip=sdk;
 })(typeof globalThis!=="undefined"?globalThis:this);

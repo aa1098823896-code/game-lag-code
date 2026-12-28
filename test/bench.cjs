@@ -103,6 +103,6 @@ const result = {
   bundleBytes: blob.length,
   gzipBytes: z.gzipSync(blob, { level: 9 }).length,
   keep,
-  note: "本机脚本微测。包括人工时间戳、入环和三个分项累加。导出含现场选择、摘要和反馈码。批量使用混合模拟评论。均不含真实渲染、硬件读取、界面、网络和剪贴板成本。changes 刻意每帧切场。",
+  note: "本机脚本微测。包括人工时间戳、入环和三个分项累加。导出含现场选择、摘要和反馈口令。批量使用混合模拟评论。均不含真实渲染、硬件读取、界面、网络和剪贴板成本。changes 刻意每帧切场。",
 };
 console.log(JSON.stringify(result));

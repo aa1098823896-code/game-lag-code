@@ -188,7 +188,7 @@ for (const r of all) {
       eq(
         result.rows.map((v) => v.code),
         [next.code],
-        r.id + " 残码后找回整码",
+        r.id + " 残缺口令后找回完整口令",
       );
       sum("recoveredAfterTruncation");
     }
