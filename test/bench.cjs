@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   z = require("node:zlib"),
   perf = require("node:perf_hooks").performance;
-const sdk = require("../dist/frameslip.js"),
+const sdk = require("../dist/game-lag-code.js"),
   book = require("../examples/catalog.json"),
   reader = require("../src/report.js");
 const n = 60000;
@@ -91,7 +91,7 @@ const batch = time(() => {
   const a = reader.analyze(comments, book);
   keep += a.rows.length;
 });
-const blob = fs.readFileSync(path.join(__dirname, "../dist/frameslip.js"));
+const blob = fs.readFileSync(path.join(__dirname, "../dist/game-lag-code.js"));
 const result = {
   when: new Date().toISOString(),
   version: process.version,
@@ -103,6 +103,6 @@ const result = {
   bundleBytes: blob.length,
   gzipBytes: z.gzipSync(blob, { level: 9 }).length,
   keep,
-  note: "本机脚本微测。包括人工时间戳、入环和三个分项累加。导出含现场选择、摘要和口令。批量使用混合模拟评论。均不含真实渲染、硬件读取、界面、网络和剪贴板成本。changes 刻意每帧切场。",
+  note: "本机脚本微测。包括人工时间戳、入环和三个分项累加。导出含现场选择、摘要和反馈码。批量使用混合模拟评论。均不含真实渲染、硬件读取、界面、网络和剪贴板成本。changes 刻意每帧切场。",
 };
 console.log(JSON.stringify(result));

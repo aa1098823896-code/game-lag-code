@@ -5,7 +5,7 @@ const fs = require("node:fs"),
   a = require("node:assert/strict");
 const reg = require("../scripts/register.cjs"),
   C = require("../src/codec.js"),
-  sdk = require("../dist/frameslip.js");
+  sdk = require("../dist/game-lag-code.js");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "frame-check-"));
 try {
   const file = path.join(tmp, "stage.html"),

@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>帧签 FrameSlip · 本机解读</title>
+    <title>游戏卡顿反馈码 · 离线解读</title>
     <style>
       :root {
         --bg: #f4f6f9;
@@ -833,7 +833,7 @@
           <div class="logo">
             <svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 15h5l4-10 5 18 4-12 2 4h4" /></svg>
           </div>
-          <h1>帧签 FrameSlip</h1>
+          <h1>游戏卡顿反馈码</h1>
         </div>
         <nav aria-label="用途">
           <button id="tabDemo" aria-pressed="true">样例演示</button
@@ -861,10 +861,10 @@
       <div id="demo">
         <div class="intro">
           <div class="line">
-            <h2>一条口令，能看出哪里卡了？</h2>
+            <h2>游戏哪里卡了？</h2>
             <span class="notice">模拟数据</span>
           </div>
-          <p>选择一次卡顿，看哪些线索从游戏现场带进了评论区。</p>
+          <p>选一个例子，看看反馈码里记录了哪个场景、什么操作、卡了多久。</p>
         </div>
         <div class="layout">
           <div class="cardstack">
@@ -877,13 +877,13 @@
               <div class="line">
                 <button id="copyCode">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h13v14H7zM16 4V3H3v14h1" /></svg
-                  >复制口令
+                  >复制反馈码
                 </button>
                 <div class="hint">只复制字母、数字和空格</div>
               </div>
             </section>
             <section class="box">
-              <h3>口令有多长？</h3>
+              <h3>反馈码有多长？</h3>
               <div class="choices" id="lengths">
                 <button data-id="sample"><b>17 字符</b>常见停顿</button
                 ><button data-id="duel"><b>23 字符</b>两处卡顿</button>
@@ -910,13 +910,13 @@
       </div>
       <div id="batch" hidden>
         <div class="intro">
-          <h2>从评论里找出优先复测的场景</h2>
-          <p>粘贴一条或多条评论。相同口令合并显示，残缺内容单独标出，原文不写入文件。</p>
+          <h2>粘贴评论，查看卡顿位置</h2>
+          <p>粘贴一条或多条评论。相同反馈码合并显示，残缺内容单独标出，原文不写入文件。</p>
         </div>
         <section class="box">
           <div class="line">
             <label for="input"><strong>评论原文</strong></label
-            ><span class="tiny">单批最多 1,000 条口令</span>
+            ><span class="tiny">单批最多 1,000 条反馈码</span>
           </div>
           <textarea
             id="input"
@@ -964,7 +964,7 @@
       </section>
       <footer class="fine">
         <span
-          >口令是可公开解读的统计摘要。无账号、设备编号、精确机型或操作轨迹。相同摘要可能来自不同玩家。</span
+          >任何人都能解读反馈码。码里没有账号、设备编号、精确机型或操作轨迹。相同的反馈码可能来自不同玩家。</span
         ><span id="booksize"></span>
       </footer>
     </main>

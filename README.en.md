@@ -1,8 +1,8 @@
-# FrameSlip · 帧签
+# Game Lag Code · 游戏卡顿反馈码
 
-[中文说明](README.md) · [Download the offline reader](https://github.com/aa1098823896-code/FrameSlip/releases/latest/download/reader.html) · [Download the kit](https://github.com/aa1098823896-code/FrameSlip/releases/latest/download/FrameSlip.zip)
+[中文说明](README.md) · [Download the offline reader](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/reader.html) · [Download the kit](https://github.com/aa1098823896-code/game-lag-code/releases/latest/download/game-lag-code.zip)
 
-A player can paste a frame performance report into a comment in **17–35 characters**, including spaces. FrameSlip runs inside the game's existing loop, keeps a bounded recent history in memory, and selects up to two incidents. It does not require a server or an account.
+A player can paste a frame performance report into a comment in **17–35 characters**, including spaces. Game Lag Code runs inside the game's existing loop, keeps a bounded recent history in memory, and selects up to two incidents. It does not require a server or an account.
 
 ```text
 F2WX2 Y75Y3 KP45C 0H9ZZ
@@ -15,17 +15,17 @@ This synthetic example records a target of 60 frames per second and two stalls i
 No install step or external runtime dependencies. Use Node.js 18 or newer. Run `node examples/quickstart.cjs` or try the following from the repository root.
 
 ```js
-const FrameSlip = require("./dist/frameslip.js");
+const GameLagCode = require("./dist/game-lag-code.js");
 const book = require("./examples/catalog.json");
-const meter = FrameSlip.create({ release: 2364, book, os: 2, ram: 1, hz: 60 });
+const meter = GameLagCode.create({ release: 2364, book, os: 2, ram: 1, hz: 60 });
 meter.interval(128, { scene: 1, action: 1, profile: 1 }, { logic: 110 });
 const code = meter.code();
 console.log(code); // F1Q8G N8JT5 9X7JX
-console.log(FrameSlip.decode(code, book).points);
+console.log(GameLagCode.decode(code, book).points);
 meter.dispose();
 ```
 
-For a browser, load `dist/frameslip.js` with a script tag. The global is `FrameSlip`. Type declarations are included in [index.d.ts](index.d.ts). Open [examples/browser.html](examples/browser.html) locally to try synthetic input, a live browser loop, or a clipboard failure. The [standalone reader](dist/reader.html) uses Simplified Chinese. Use `批量读码` to paste comments and `解读评论` to analyze. The numeric fields in `FrameSlip.decode` and `FrameSlip.scan` are language independent.
+For a browser, load `dist/game-lag-code.js` with a script tag. The browser global is `GameLagCode`. Existing integrations using `FrameSlip` or `dist/frameslip.js` still work. Type declarations are included in [index.d.ts](index.d.ts). Open [examples/browser.html](examples/browser.html) locally to try synthetic input, a live browser loop, or a clipboard failure. The [standalone reader](dist/reader.html) uses Simplified Chinese. Use `批量读码` to paste comments and `解读评论` to analyze. The numeric fields in `GameLagCode.decode` and `GameLagCode.scan` are language independent.
 
 ## Hook into the frame loop
 
@@ -33,7 +33,7 @@ For a browser, load `dist/frameslip.js` with a script tag. The global is `FrameS
 2. Provide the actual game target in `hz`. For an unknown target, pass 0. Set `scene`, `action` and `profile` to stable numeric IDs. Call `meter.begin(performance.now(), context)` at the start of each game frame. The next call closes the previous interval.
 3. Time non-overlapping work with `meter.cost("logic", ms)` and `meter.cost("draw", ms)`. Call `meter.input(actionId, ms)` for input between two frames. A premeasured loop can use `interval` instead. Call `pause()` before changing modes, suspending the app, or leaving the foreground.
 4. Call `await meter.copy({ field: textarea })` from a user gesture. The result has `copied` and `code`. If the clipboard is unavailable the supplied field becomes visible with the code selected. If no interval is complete, catch the error and prompt the player to try again. Let the player decide whether to share.
-5. On the developer side, run `FrameSlip.scan(comments, book)`, load the catalog in the reader, or pipe text into `node scripts/read.cjs --book catalog.json --json`. Keep a separate catalog for each namespace. Import only catalogs you trust.
+5. On the developer side, run `GameLagCode.scan(comments, book)`, load the catalog in the reader, or pipe text into `node scripts/read.cjs --book catalog.json --json`. Keep a separate catalog for each namespace. Import only catalogs you trust.
 
 The default ring holds up to 180 active seconds or 32,768 intervals. Its typed arrays use 1,048,672 bytes. Temporary export buffers, objects and catalog data are additional. `meter.snapshot().local` retains the context around selected frames, distributions and optional observations. This data stays out of the short code. Call `meter.reset()` to start over and `meter.dispose()` to remove listeners.
 

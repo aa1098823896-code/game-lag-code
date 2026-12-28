@@ -1,4 +1,4 @@
-# FrameSlip wire format v1
+# Game Lag Code wire format v1
 
 [Reference codec](../src/codec.js) · [C encoder](../native/frame_code.h) · [Golden vectors](../test/vectors.json) · [Example catalog](../examples/catalog.json)
 

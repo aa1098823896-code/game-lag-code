@@ -1,6 +1,6 @@
 # 收到短码后，先复测什么
 
-[接入手册](integration.md) · [口令与采样规则](protocol.md)
+[接入手册](integration.md) · [反馈码与采样规则](protocol.md)
 
 ## 一次反馈里的两处问题
 
@@ -25,7 +25,7 @@
 | 没有选出异常 | 检查是否过了记录窗口、样本是否满一秒、当时目标是否已知 |
 | 校验失败 | 请玩家重新复制，保留同段评论中其他有效码，避免猜改字符 |
 
-读码台按构建、平台、内存档、场景、动作、画质、目标、事件类型和计时环节分组。同一口令只贡献一份摘要，但可包含两处异常。优先级先看严重程度，再看不同摘要数量。详情保留重复次数。相同口令可能来自不同玩家，主动反馈没有覆盖所有游玩时长，不能换算成故障率。
+读码台按构建、平台、内存档、场景、动作、画质、目标、事件类型和计时环节分组。同一反馈码只贡献一份摘要，但可包含两处异常。优先级先看严重程度，再看不同摘要数量。详情保留重复次数。相同反馈码可能来自不同玩家，主动反馈没有覆盖所有游玩时长，不能换算成故障率。
 
 ## 修复验收单
 
@@ -49,9 +49,9 @@
 
 ## 设计依据
 
-这些工具的公开资料提供了可复用的方法。帧签自行定义时间阈值和短码格式，运行时无须接入下列服务。
+这些工具的公开资料提供了可复用的方法。本工具自行定义时间阈值和短码格式，运行时无须接入下列服务。
 
-- [Android Performance Tuner（安卓性能调优工具）的帧计时与注解](https://developer.android.com/games/sdk/performance-tuner/custom-engine/add-functions)说明如何给时间区间附上游戏状态。帧签用固定编号保存场景、动作和画质。
-- [Perfetto（系统性能跟踪工具）的环形缓冲配置](https://perfetto.dev/docs/concepts/config)展示如何限制留存的历史。帧签在游戏内存中滚动取样，被请求时再筛出事件。
-- [Unity（游戏引擎）的帧计时管理器](https://docs.unity3d.com/6000.0/Documentation/Manual/frame-timing-manager.html)说明图形处理器计时可能延迟返回。帧签只把能关联原始序号的异步读数标到对应帧。
+- [Android Performance Tuner（安卓性能调优工具）的帧计时与注解](https://developer.android.com/games/sdk/performance-tuner/custom-engine/add-functions)说明如何给时间区间附上游戏状态。本工具用固定编号保存场景、动作和画质。
+- [Perfetto（系统性能跟踪工具）的环形缓冲配置](https://perfetto.dev/docs/concepts/config)展示如何限制留存的历史。本工具在游戏内存中滚动取样，被请求时再筛出事件。
+- [Unity（游戏引擎）的帧计时管理器](https://docs.unity3d.com/6000.0/Documentation/Manual/frame-timing-manager.html)说明图形处理器计时可能延迟返回。本工具只把能关联原始序号的异步读数标到对应帧。
 - [Chrome（谷歌浏览器）的长动画帧接口](https://developer.chrome.com/docs/web-platform/long-animation-frames)提供脚本和布局证据。可选开发模式只摘取数值，补充常规帧间隔记录。

@@ -70,7 +70,7 @@
       info[v.type] =
         v.type === 0
           ? "最近 5 秒内的一次停顿命中了已登记的常用现场。场景、操作、画质和目标帧率共用一个编号。"
-          : "最近 5 秒内有两处停顿。词典还原了每处的场景和动作，口令保留了两次计时。";
+          : "最近 5 秒内有两处停顿。词典还原了每处的场景和动作，反馈码保留了两次计时。";
     $("why").textContent = info[v.type];
     for (const button of $("lengths").querySelectorAll("button"))
       button.setAttribute(
@@ -101,8 +101,8 @@
   }
   $("done").onclick = hideManual;
   $("copyCode").onclick = async () => {
-    const res = await FrameSlip.copyCode($("sampleCode").textContent);
-    if (res.copied) say("口令已复制 · " + res.code.length + " 个字符");
+    const res = await GameLagCode.copyCode($("sampleCode").textContent);
+    if (res.copied) say("反馈码已复制 · " + res.code.length + " 个字符");
     else manual(res.code);
   };
   $("copySample").onclick = () => copyText(R.plain(demoResult));
@@ -198,8 +198,8 @@
       $("status").textContent =
         (s.rows.some((v) => v.display.demo) ? "含模拟构建。" : "") +
         (s.rows.length
-          ? "本机解读完成。相同口令已合并，数量仅供安排复测。"
-          : "未找到校验通过的新口令，请检查是否复制完整。");
+          ? "本机解读完成。相同反馈码已合并，数量仅供安排复测。"
+          : "未找到校验通过的反馈码，请检查是否复制完整。");
       for (const [n, t] of [
         [s.rows.length, "不同摘要"],
         [s.repeat, "重复"],
@@ -219,7 +219,7 @@
         $("faults").append(el("div", "有未登记的构建。请载入对应的原始版本词典，不能用相近版本代替。"));
       $("copySummary").disabled = $("export").disabled = !s.rows.length;
       chunked($("rank"), s.groups, group, "没有可分组的异常场景。");
-      chunked($("details"), s.rows, one, "没有校验通过的口令。");
+      chunked($("details"), s.rows, one, "没有校验通过的反馈码。");
     } catch (e) {
       $("status").textContent = e.message;
     }
@@ -258,7 +258,7 @@
     if (!batchResult) return;
     const link = el("a"),
       blob = new Blob([JSON.stringify(batchResult, null, 2)], { type: "application/json" });
-    link.download = "frameslip.json";
+    link.download = "game-lag-code.json";
     const url = URL.createObjectURL(blob);
     link.href = url;
     link.click();

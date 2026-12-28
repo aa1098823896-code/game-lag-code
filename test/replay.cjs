@@ -54,7 +54,7 @@ const examples = [
   },
   {
     id: "sample",
-    label: "示范口令 · 触发机关卡顿",
+    label: "示范反馈码 · 触发机关卡顿",
     os: 2,
     ram: 1,
     ops: [normal("A"), hitch(128, "A", { action: 1, sim: 110 }), normal("A", 133)],

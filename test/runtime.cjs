@@ -33,16 +33,18 @@ function harness() {
 async function main() {
   // The browser artifact must also work in a headless JS host with no window or network.
   const isolated = vm.createContext({});
-  vm.runInContext(fs.readFileSync(resolve(__dirname, "../dist/frameslip.js"), "utf8"), isolated);
-  assert.deepEqual(Object.keys(isolated), ["FrameSlip"]);
+  vm.runInContext(fs.readFileSync(resolve(__dirname, "../dist/game-lag-code.js"), "utf8"), isolated);
+  assert.deepEqual(Object.keys(isolated).sort(), ["FrameSlip", "GameLagCode"]);
+  assert.equal(isolated.FrameSlip, isolated.GameLagCode);
+  assert.equal(require("../dist/frameslip.js").encode(run()[0].raw, catalog), run()[0].code);
   for (const vector of require("./vectors.json")) {
     assert.equal(sdk.encode(vector.raw, catalog, { full: !!vector.full }), vector.code, vector.id);
     assert.equal(sdk.decode(vector.code, catalog).release, vector.raw.release, vector.id);
   }
   for (const { code, raw } of run()) {
-    assert.equal(isolated.FrameSlip.encode(raw, catalog), code);
+    assert.equal(isolated.GameLagCode.encode(raw, catalog), code);
     assert.deepEqual(
-      JSON.parse(JSON.stringify(isolated.FrameSlip.decode(code, catalog))),
+      JSON.parse(JSON.stringify(isolated.GameLagCode.decode(code, catalog))),
       codec.decode(code, catalog),
     );
     assert.equal(sdk.encode(raw, catalog), code);

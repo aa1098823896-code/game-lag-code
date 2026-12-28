@@ -7,7 +7,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; object-src 'none'"
     />
-    <title>帧签 FrameSlip · 游戏接入示例</title>
+    <title>游戏卡顿反馈码 · 游戏接入示例</title>
     <style>
       * {
         box-sizing: border-box;
@@ -123,7 +123,7 @@
   </head>
   <body>
     <main>
-      <h1>帧签 · 游戏接入示例</h1>
+      <h1>游戏卡顿反馈码 · 游戏接入示例</h1>
       <p>
         选“浏览器实测”记录本页的真实帧回调，或用已知输入校验接入。合成样本只传入时间值，不会真的让页面卡死。
       </p>
@@ -140,27 +140,27 @@
         <p id="note"></p>
       </section>
       <section>
-        <h2>性能监测</h2>
+        <h2>反馈游戏卡顿</h2>
         <p>
-          分享的口令可被他人解读，含版本、平台与内存分档、场景、操作和计时摘要。仅在本机生成，由你决定是否发送。
+          反馈码记录游戏版本、平台、内存档位、场景、操作和耗时。任何人都能解读，由你决定是否分享。
         </p>
         <div class="actions">
-          <button id="copy">复制性能口令</button><button id="again" hidden>继续采样</button>
+          <button id="copy">复制卡顿反馈码</button><button id="again" hidden>继续采样</button>
         </div>
         <p id="status" role="status"></p>
-        <textarea hidden readonly id="manual" aria-label="手动复制口令" rows="2"></textarea>
+        <textarea hidden readonly id="manual" aria-label="手动复制反馈码" rows="2"></textarea>
         <details>
-          <summary>本机详情，未随口令复制</summary>
-          <pre id="details">点击复制性能口令后更新。</pre>
+          <summary>本机详情，未随反馈码复制</summary>
+          <pre id="details">点击复制卡顿反馈码后更新。</pre>
         </details>
       </section>
       <p>
-        作为开发者，可以去
-        <a href="../dist/reader.html" target="_blank" rel="noopener">帧签读码台</a>
-        的“批量读码”粘贴刚复制的内容。
+        开发者可以在
+        <a href="../dist/reader.html" target="_blank" rel="noopener">反馈码解读工具</a>
+        的“批量读码”里粘贴反馈码。
       </p>
     </main>
-    <script src="../dist/frameslip.js"></script>
+    <script src="../dist/game-lag-code.js"></script>
     <script>
       "use strict";
       const $ = (s) => document.getElementById(s);
@@ -254,10 +254,10 @@
         $("status").textContent = "";
         $("manual").hidden = true;
         $("manual").value = "";
-        $("details").textContent = "点击复制性能口令后更新。";
+        $("details").textContent = "点击复制卡顿反馈码后更新。";
         $("copy").disabled = false;
         // 合成间隔不依赖页面可见性。真实采样继续过滤隐藏期间。
-        m = FrameSlip.create({
+        m = GameLagCode.create({
           release: 2364,
           book,
           os: demo ? 2 : 0,
@@ -303,7 +303,7 @@
           }
           const r = m.snapshot(),
             s = r.local;
-          const pending = FrameSlip.copyCode(r.code, { field: $("manual") });
+          const pending = GameLagCode.copyCode(r.code, { field: $("manual") });
           $("details").textContent = [
             "活动样本 " + s.frames + " 帧",
             "平均 " + s.fps + " 帧/秒",
@@ -315,7 +315,7 @@
           const response = await pending;
           $("status").textContent = response.copied
             ? "已复制 · 共 " + r.code.length + " 个字符"
-            : "请复制下面已选中的口令";
+            : "请复制下面已选中的反馈码";
         } catch (err) {
           $("status").textContent = err.message;
         }

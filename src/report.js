@@ -192,7 +192,7 @@
   }
   function plain(s) {
     const lines = [
-      "帧签 · 离线解读",
+      "游戏卡顿反馈码 · 离线解读",
       "不同摘要 " +
         s.rows.length +
         " 条，重复 " +

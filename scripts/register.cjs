@@ -1,5 +1,5 @@
 "use strict";
-// 只在指定目录追加不可复用的构建记录。先核对本次真实产物和口令，再写入对应词典。
+// 只在指定目录追加不可复用的构建记录。先核对本次真实产物和反馈码，再写入对应词典。
 const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
@@ -23,15 +23,15 @@ function verify(book, probe, artifact) {
   const digest = sha(artifact);
   if (!probe.sha256 || digest !== probe.sha256) throw Error("验收时的产物和待登记文件不一致");
   const decoded = C.decode(probe.code, book);
-  if (decoded.release !== +id) throw Error("实测口令中的构建号不一致");
+  if (decoded.release !== +id) throw Error("实测反馈码中的构建号不一致");
   const p = decoded.points[0],
     expected = probe.expected || {};
   if (p.kind === "base") throw Error("请在已知现场制造一次受控慢帧再登记");
   for (const k of ["scene", "action", "profile", "rate", "part"]) {
-    if (typeof expected[k] !== "number" || p[k] !== expected[k]) throw Error("口令未还原约定字段 " + k);
+    if (typeof expected[k] !== "number" || p[k] !== expected[k]) throw Error("反馈码未还原约定字段 " + k);
   }
   if (!entry.scenes[p.scene] || !entry.profiles[p.profile] || !entry.actions[p.action])
-    throw Error("口令对应条目未收录");
+    throw Error("反馈码对应条目未收录");
   return { id: Number(id), sha256: digest, book };
 }
 function register(dest, book, probe, artifact) {

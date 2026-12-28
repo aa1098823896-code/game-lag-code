@@ -2,7 +2,7 @@
 (function (root, make) {
   if (typeof module === "object" && module.exports)
     module.exports = make(require("./codec.js"), require("./sampler.js"));
-  else root.FrameSlip = make(root.FrameCode, root.FrameMeter);
+  else root.GameLagCode = root.FrameSlip = make(root.FrameCode, root.FrameMeter);
 })(typeof globalThis !== "undefined" ? globalThis : this, function (C, M) {
   "use strict";
   function memoryGroup(gb) {

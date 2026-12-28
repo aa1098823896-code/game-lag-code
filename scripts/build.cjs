@@ -8,7 +8,7 @@ const codec = require("../src/codec.js");
 const root = path.resolve(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8").replace(/\r\n?/g, "\n");
 const check = process.argv.includes("--check");
-const banner = "/*! FrameSlip " + version + " · 帧签 | MIT | github.com/aa1098823896-code/FrameSlip */\n";
+const banner = "/*! Game Lag Code " + version + " · 游戏卡顿反馈码 | MIT | github.com/aa1098823896-code/game-lag-code */\n";
 const source = (name) => read("src/" + name + ".js");
 function emit(name, contents) {
   const dest = path.join(root, "dist", name);
@@ -38,7 +38,7 @@ function bundle() {
     'const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"' +
       version +
       '"});\n',
-    'if(typeof module==="object"&&module.exports)module.exports=sdk;\nelse root.FrameSlip=sdk;\n',
+    'if(typeof module==="object"&&module.exports)module.exports=sdk;\nelse root.GameLagCode=root.FrameSlip=sdk;\n',
     '})(typeof globalThis!=="undefined"?globalThis:this);\n',
   );
   return output.join("");
@@ -71,11 +71,11 @@ function reader(extra) {
   return fill("web/reader.html", {
     ENCODER: banner + source("codec"),
     READER: source("report"),
-    HOST: "window.FrameSlip=((C)=>({copyCode:" + copy + "}))(FrameCode);",
+    HOST: "window.GameLagCode=((C)=>({copyCode:" + copy + "}))(FrameCode);",
     UI:
       read("web/app.js") +
       (extra
-        ? '\ndocument.title="帧签 · 内部词典";document.getElementById("tabBatch").click();document.getElementById("input").focus();'
+        ? '\ndocument.title="游戏卡顿反馈码 · 内部读码台";document.getElementById("tabBatch").click();document.getElementById("input").focus();'
         : ""),
     MODE: extra ? "内部词典" : "仅本机处理",
     BOOK: literal(catalog),
@@ -84,6 +84,8 @@ function reader(extra) {
 }
 module.exports = { reader, bundle };
 if (require.main === module) {
-  emit("frameslip.js", bundle());
+  const sdk = bundle();
+  emit("game-lag-code.js", sdk);
+  emit("frameslip.js", sdk); // Public path used by 1.0.0 games.
   emit("reader.html", reader());
 }
