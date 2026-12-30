@@ -298,6 +298,79 @@ quiet(source);
 const fresh = small({ sessionSource: source });
 quiet(fresh);
 assert.equal(checked(fresh).raw.points[0].kind, "base");
+
+// A host may discard every frame from which the target was first learned.
+// Preserve the original estimate for a retained run or hitch on suffix replay.
+function replayInferred({ hz, gap, count, capacity = 32768, afterPause = false, recovery = 0 }) {
+  const setup = { ...cfg, hz: 0, capacity };
+  const tracker = sdk.createSession(setup);
+  const direct = sdk.create(setup);
+  const costs = { draw: gap * 0.7 };
+  for (const meter of [direct, tracker]) {
+    slow(meter, C, 1000 / hz, 90);
+    if (afterPause) meter.pause();
+    slow(meter, A, gap, count, costs);
+    quiet(meter, recovery, B);
+  }
+  const live = checked(direct);
+  const view = sdk.create({ ...setup, sessionSource: tracker });
+  const n = live.local.frames;
+  const lead = Math.max(0, n - count - recovery);
+  slow(view, C, 1000 / hz, lead);
+  if (afterPause) view.pause();
+  slow(view, A, gap, n - lead - recovery, costs);
+  quiet(view, recovery, B);
+  const result = checked(view);
+  assert.equal(result.code, live.code);
+  assert.deepEqual(result.local.session, live.local.session);
+  assert.deepEqual(view.snapshot(), result);
+  view.dispose();
+  direct.dispose();
+  return result;
+}
+for (const [hz, gap, count, rate] of [
+  [60, 50, 3600, 13],
+  [60, 40, 4499, 13],
+  [90, 25, 7200, 14],
+  [120, 27, 6666, 15],
+  [120, 1000 / 60, 10800, 15],
+]) {
+  const result = replayInferred({ hz, gap, count });
+  assert.equal(result.raw.points[0].kind, "slow");
+  assert.equal(result.raw.points[0].rate, rate);
+  assert.equal(result.local.selected[0].index, result.local.frames - count);
+  assert.equal(result.local.runs[0].slowN, count);
+}
+const firstHitch = replayInferred({ hz: 60, gap: 275, count: 1, capacity: 128, recovery: 127 });
+assert.equal(firstHitch.raw.points[0].rate, 13);
+assert.equal(firstHitch.local.selected[0].index, 0);
+const shortTail = replayInferred({ hz: 120, gap: 1000 / 90, count: 129, capacity: 128 });
+assert.equal(shortTail.raw.points[0].kind, "base");
+assert.equal(shortTail.raw.points[0].rate, 15);
+assert.equal(shortTail.local.known, 128);
+const noHistory = replayInferred({ hz: 60, gap: 40, count: 4500, afterPause: true });
+assert.equal(noHistory.raw.points[0].kind, "base");
+assert.equal(noHistory.raw.points[0].rate, 0);
+
+// Do not carry a recovered target over a host boundary or override a fixed rate.
+const inferred = sdk.createSession({ ...cfg, hz: 0 });
+quiet(inferred, 90);
+slow(inferred, A, 25, 128);
+for (const change of ["fixed", "pause", "scene", "duration"]) {
+  const view = small({ hz: 0, sessionSource: inferred });
+  slow(
+    view,
+    change === "scene" ? B : change === "fixed" ? { ...A, hz: 30 } : A,
+    change === "duration" ? 23 : 25,
+    64,
+  );
+  if (change === "pause") view.pause();
+  slow(view, A, 25, 64);
+  const snapshot = checked(view);
+  assert.equal(snapshot.raw.points[0].kind, "base", change);
+  assert.equal(snapshot.local.known, change === "fixed" ? 64 : 0, change);
+  view.dispose();
+}
 console.log(
   "Session highlights passed: two hours, 3 + 3, rollover, reset, pause, attribution and independent replay.",
 );

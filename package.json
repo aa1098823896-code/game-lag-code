@@ -1,6 +1,6 @@
 {
   "name": "game-lag-code",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "游戏卡顿反馈口令。AI（人工智能）从玩家评论识别游戏和版本，合并卡顿，给出复测线索。Offline game lag reports in 17–35 characters.",
   "license": "MIT",
   "private": true,

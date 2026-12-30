@@ -36,6 +36,8 @@
   // current run. No per-frame history beyond the host's normal rolling buffer.
   const sessionSources = new WeakMap();
   const segmentBits = ((1 << 22) - 1) & ~(7 << 10);
+  const rateBits = 15 << 13;
+  const sceneBits = segmentBits & ~rateBits;
   function sustained(dur, frames, strongN, slowN, peak, budget) {
     return (
       (dur >= 499.99 && strongN >= 4 && strongN / frames >= 0.1) ||
@@ -67,6 +69,8 @@
     const peaks = Array.from({ length: 3 }, makeSlot);
     const sum = new Float64Array(slots);
     let location = -1,
+      segmentFirst = 0,
+      segmentAt = 0,
       budget = 0,
       threshold = 0,
       strong = 0;
@@ -165,6 +169,8 @@
       if (location !== key || tag & split) {
         flush();
         location = key;
+        segmentFirst = seq;
+        segmentAt = now - gap;
         const rate = hz[(tag >>> 13) & 15];
         budget = rate ? 1000 / rate : 0;
         threshold = rate ? Math.max(budget + 0.8, 1.12 * budget) : Infinity;
@@ -262,6 +268,7 @@
       return { activeMs, frames, spikes: spikes.sort(rank), runs: runs.sort(rank) };
     }
     function reset() {
+      segmentFirst = segmentAt = 0;
       count = strongCount = totalGap = tailGap = first = last = tailTag = startMs = stopMs = 0;
       location = -1;
       sum.fill(0);
@@ -271,13 +278,60 @@
         p.costs.fill(0);
       }
     }
-    return { push, flush, read, reset, bytes: (saved.length + peaks.length + 1) * sum.byteLength };
+    // The final segment can still be shorter than the slow-run threshold.
+    function tail(activeMs, sequence) {
+      return {
+        ...unpack(location),
+        sequence,
+        frames: sequence - segmentFirst + 1,
+        span: (activeMs - segmentAt) / 1000,
+      };
+    }
+    return { push, flush, read, reset, tail, bytes: (saved.length + peaks.length + 1) * sum.byteLength };
   }
 
   // Hosts with their own ring may feed a lightweight session tracker continuously
   // and replay only their most recent contiguous suffix at copy time.
   function createSession(options) {
     return makeMeter(options, true);
+  }
+
+  // A short replay may start after the steady frames that established 60/90/120.
+  // Recover only rates already measured for these exact, retained intervals.
+  // Never extend one to adjacent frames, a different scene or across a pause.
+  function replayContext(session, tail, ctx, dt, first, length) {
+    let result = ctx;
+    const offset = session.frames - length;
+    function restore(p) {
+      if (p.sequence <= offset || p.rate < 13) return;
+      const last = p.sequence - offset - 1;
+      const begin = last + 1 - (p.frames || 1);
+      const start = Math.max(0, begin);
+      const location = p.scene | (p.profile << 17) | (p.menu ? menu : 0);
+      let change = false,
+        ms = 0;
+      for (let k = start; k <= last; k++) {
+        const slot = (first + k) % ctx.length,
+          tag = result[slot];
+        const rate = (tag >>> 13) & 15;
+        if (rate > 0 && rate < 13) return; // A host-provided target takes precedence.
+        if ((tag & sceneBits) !== location || (k > start && tag & split)) return;
+        if (p.kind === "hitch" && (p.action !== ((tag >>> 10) & 7) || p.lost !== !!(tag & lost))) return;
+        if (rate !== p.rate) change = true;
+        ms += dt[slot];
+      }
+      const expected = p.gap ?? p.span * 1000;
+      if (!change || (begin >= 0 && Math.abs(ms - expected) > Math.max(0.05, expected * 1e-6))) return;
+      if (result === ctx) result = ctx.slice();
+      for (let k = start; k <= last; k++) {
+        const slot = (first + k) % ctx.length;
+        result[slot] = (ctx[slot] & ~rateBits) | (p.rate << 13);
+      }
+    }
+    restore(tail);
+    session.runs.forEach(restore);
+    session.spikes.forEach(restore);
+    return result;
   }
   function create(options) {
     return makeMeter(options, false);
@@ -457,6 +511,7 @@
       });
       sessionSources.set(handle, {
         release,
+        tail: () => archive.tail(activeMs, written),
         get sequence() {
           return written;
         },
@@ -465,7 +520,7 @@
         },
         read(length, ms, gap, tag) {
           // Estimation may restart when replay begins in the middle of a scene.
-          const mask = (((1 << 22) - 1) | lost) & ~(15 << 13);
+          const mask = sceneBits | (7 << 10) | lost;
           if (
             written < length ||
             ms > activeMs + Math.max(0.05, activeMs * 1e-6) ||
@@ -502,7 +557,7 @@
         total,
         length,
         n,
-        ctx,
+        ctx: source ? replayContext(session, source.tail(), ctx, dt, first, length) : ctx,
         cpu,
         dt,
         release,

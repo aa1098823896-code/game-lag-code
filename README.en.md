@@ -55,6 +55,8 @@ The default ring holds up to 180 active seconds or 32,768 intervals. Since 1.2.0
 
 If your game already owns a frame buffer, feed `GameLagCode.createSession({release, book, hz})` each completed interval while playing. Call `pause()` at suspend boundaries and `reset()` when clearing your buffer. To copy, create a temporary monitor with `sessionSource` set to this tracker and replay the latest contiguous suffix, including pauses. Read the snapshot synchronously and dispose of the temporary monitor. See the [integration guide](docs/integration.md#4-控制开销) and [two-hour test](test/session.cjs).
 
+Starting with 1.2.1, suffix replay can recover the estimated frame target of a retained incident or the final continuous segment even when the preceding steady frames have expired. This applies to matching intervals only. Explicit targets take precedence, and estimates never cross a pause.
+
 ## Ports and builds
 
 - [Native C example](examples/encode.c) and [C99 / C++17 header](native/frame_code.h). Feed the encoder up to two incidents selected by your engine. Use a 36-byte buffer including the terminator. `FpPoint.rate` is the rate index, for example 6 means 60 fps.
