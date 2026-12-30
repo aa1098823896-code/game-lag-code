@@ -15,7 +15,7 @@ function eq(x, y, msg) {
   a.deepEqual(x, y, msg);
   sum("assertions");
 }
-for (const id of ["flat", "pause", "old", "refresh", "afterPause", "variable", "cap30", "low", "pauseOnly"])
+for (const id of ["flat", "pause", "refresh", "afterPause", "variable", "cap30", "low", "pauseOnly"])
   eq(p(id).kind, "base", id);
 eq(p("flat").seconds, 1);
 eq(p("pauseOnly").fps, 0);
@@ -70,6 +70,12 @@ eq(p("repeat", 1).part, 4);
 eq(p("triple", 1).part, 3);
 eq(by.triple.local.spikes.length, 3);
 eq(by.clip.local.clipped, true);
+eq(p("clip").gap, 480);
+eq(p("old").kind, "hitch");
+eq(p("old").gap, 190);
+eq(p("old").age, 120);
+eq(by.old.local.selected[0].index, null);
+eq(by.old.local.spikes.length, 0);
 eq(C.decode("F2Q8G M9XG6 V1Q5Q 9Z5K1", book).points[0].cost, 110);
 eq(by.duel.code, "F2WX2 Y75Y3 KP45C 0H9ZZ");
 eq(by.sample.code, "F1Q8G N8JT5 9X7JX");

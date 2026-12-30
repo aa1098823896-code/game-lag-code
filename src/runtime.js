@@ -234,5 +234,13 @@
       return { copied: false, code: clean };
     }
   }
-  return { create, copyCode, memoryGroup, rate: M.rate, fields: M.fields, extras };
+  return {
+    create,
+    createSession: M.createSession,
+    copyCode,
+    memoryGroup,
+    rate: M.rate,
+    fields: M.fields,
+    extras,
+  };
 });

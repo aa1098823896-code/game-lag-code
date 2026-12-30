@@ -65,6 +65,7 @@ function check(comments, registryDirectory, manifest) {
 `issues` 把同场景、同动作、同类症状和同一计时环节合在一起。`buildCount` 表示覆盖的不同构建数，`reports` 表示不同摘要数。`samples` 逐条保留证据，`report` 标识本批内的摘要，`release` 关联构建。相同口令可能来自不同玩家。脚本只保留一份相同摘要，不可据此统计用户或故障率。`baselines` 只放运行概况，不算异常。
 
 - `priority` 为 1 至 4 的复测优先级，较大值靠前。`interruption` 代表至少 5 秒的前台间隔，先检查系统挂起。`hitch` 指独立停顿，`slow` 指持续掉帧。
+- 1.2.0 起，口令可能包含本次游玩更早的异常。两处事件按排查价值选择，排列顺序无法证明发生先后。`ageSeconds: [120, null]` 表示生成口令时至少已过去 120 秒活动时间。29 字符口令的精简第二处停顿没有时距，持续掉帧只给片段长度，均无法据此推算发生时刻。停顿次数只对应选中的记录，无法推算全程频率。
 - `gapMs` 和 `costMs` 以毫秒为单位，`spanSeconds` 和 `ageSeconds` 以秒为单位。数组为左闭右开区间，右端 `null` 表示仅知下限。整个字段为 `null` 表示该项缺失。`slowPercent` 为慢帧占比区间，恰好 100% 时为数字 `100`。`hitsAtLeast` 或 `fpsAtLeast` 为真表示计数已达上限。
 - `targetFps` 是帧率目标，`estimatedFps` 来自回调节奏估计。`costMs` 在持续慢段内表示慢帧平均值。环节 14、15 的耗时为已计时部分的合计。`complete: false` 提醒原始词典缺项。
 - `test` 给出下一步对照建议。口令无法验证玩家身份或证明根因。先复现，再在相同输入下对比改动前后。

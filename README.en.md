@@ -49,7 +49,11 @@ For a browser, load `dist/game-lag-code.js` with a script tag. The browser globa
 4. Call `await meter.copy({ field: textarea })` from a user gesture. The result has `copied` and `code`. If the clipboard is unavailable the supplied field becomes visible with the code selected. If no interval is complete, catch the error and prompt the player to try again. Let the player decide whether to share.
 5. Register each verified package in the shared private catalog and process comments with the agent entry point above. Use a separate catalog for each independent ID namespace.
 
-The default ring holds up to 180 active seconds or 32,768 intervals. Its typed arrays use 1,048,672 bytes. Temporary export buffers, objects and catalog data are additional. `meter.snapshot().local` retains the context around selected frames, distributions and optional observations. This data stays out of the short code. Call `meter.reset()` to start over and `meter.dispose()` to remove listeners.
+The default ring holds up to 180 active seconds or 32,768 intervals. Since 1.2.0 the sampler also keeps up to three severe hitches and three sustained slow runs for the current play session. Its numeric buffers use 1,049,632 bytes in total, including 960 bytes for highlights. Objects, export buffers and catalog data are additional. The code still carries at most two incidents in the same 17, 23, 29 or 35 characters. A previously empty report may move to a longer existing format when an early incident survives. Earlier decoders still work.
+
+`meter.snapshot().local` reports recent statistics, plus `local.session` for all-session highlights. An incident marked `archived: true` has no ring index or adjacent frames. Its exact age stays local. Pause and copy preserve the session. Call `meter.reset()` to start over and `meter.dispose()` to release the monitor. Reloading the game loses the history. Set `sessionHighlights: false` for window-only sampling.
+
+If your game already owns a frame buffer, feed `GameLagCode.createSession({release, book, hz})` each completed interval while playing. Call `pause()` at suspend boundaries and `reset()` when clearing your buffer. To copy, create a temporary monitor with `sessionSource` set to this tracker and replay the latest contiguous suffix, including pauses. Read the snapshot synchronously and dispose of the temporary monitor. See the [integration guide](docs/integration.md#4-控制开销) and [two-hour test](test/session.cjs).
 
 ## Ports and builds
 

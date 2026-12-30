@@ -136,13 +136,15 @@ async function main() {
   for (let i = 0; i < 134; i++) small.interval(1000 / 60, scene);
   assert.equal(small.snapshot().local.clipped, true);
   assert.equal(small.snapshot().local.frames, 128);
-  assert.equal(small.snapshot().raw.points[0].kind, "base");
+  assert.equal(small.snapshot().raw.points[0].gap, 750);
+  assert.equal(small.snapshot().local.selected[0].archived, true);
   const short = sdk.create({ ...config, historyMs: 1000 });
   short.interval(850, scene, { draw: 840 });
   for (let i = 0; i < 60; i++) short.interval(1000 / 60, scene);
   assert.equal(short.snapshot().local.frames, 60);
   assert.equal(short.snapshot().local.clipped, false);
-  assert.equal(short.snapshot().raw.points[0].kind, "base");
+  assert.equal(short.snapshot().raw.points[0].gap, 850);
+  assert.equal(short.snapshot().local.selected[0].archived, true);
   const missing = sdk.create({ release: 2364, book: catalog });
   for (let i = 0; i < 90; i++) missing.interval(40, scene);
   assert.equal(missing.snapshot().raw.points[0].rate, 0);

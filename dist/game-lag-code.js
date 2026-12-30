@@ -1,4 +1,4 @@
-/*! Game Lag Code 1.1.0 · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */
+/*! Game Lag Code 1.2.0 · 游戏卡顿反馈口令 | MIT | github.com/aa1098823896-code/game-lag-code */
 (function (root) {
 "use strict";
 const library=Object.create(null);
@@ -622,13 +622,273 @@ library["./codec.js"]=module.exports;
     const found = hz.indexOf(Math.round(value));
     return found < 0 ? 0 : found;
   }
-  function create(options = {}) {
+  // Six bounded highlights plus scratch space for the three largest frames of the
+  // current run. No per-frame history beyond the host's normal rolling buffer.
+  const sessionSources = new WeakMap();
+  const segmentBits = ((1 << 22) - 1) & ~(7 << 10);
+  function sustained(dur, frames, strongN, slowN, peak, budget) {
+    return (
+      (dur >= 499.99 && strongN >= 4 && strongN / frames >= 0.1) ||
+      (dur >= 1499.99 && slowN >= 10 && slowN / frames >= 0.5 && dur - peak > 1.12 * budget * (frames - 1))
+    );
+  }
+  function slowScore(dur, late, peak, bulk) {
+    return (
+      ((1000 * (late - Math.max(0, peak - bulk))) / dur) *
+      Math.min(1, dur / 1500) *
+      (1 + Math.min(0.6, Math.log2(1 + dur / 3000) * 0.17))
+    );
+  }
+  function highlights() {
+    const makeSlot = () => ({
+      score: -1,
+      tag: 0,
+      seq: 0,
+      when: 0,
+      span: 0,
+      frames: 0,
+      slow: 0,
+      peak: 0,
+      isolateMs: 0,
+      meanGap: 0,
+      costs: new Float64Array(slots),
+    });
+    const saved = Array.from({ length: 6 }, makeSlot);
+    const peaks = Array.from({ length: 3 }, makeSlot);
+    const sum = new Float64Array(slots);
+    let location = -1,
+      budget = 0,
+      threshold = 0,
+      strong = 0;
+    let count = 0,
+      startMs = 0,
+      stopMs = 0,
+      first = 0,
+      last = 0,
+      strongCount = 0;
+    let totalGap = 0,
+      tailTag = 0,
+      tailGap = 0;
+    // Unconfirmed interruptions are useful, but a suspended host can produce many.
+    // Cap them at one historical slot. Explicit pauses never feed the tracker.
+    // Fill unused slots first. When full, prefer actual play over menu waits,
+    // matching the policy used when selecting the final incidents.
+    function compare(tag, score, other) {
+      if (other.score < 0) return score - other.score;
+      if (score < 0) return -1;
+      return (other.tag & menu) - (tag & menu) || score - other.score;
+    }
+    function reserve(to, offset, tag, score, gap) {
+      let index = offset;
+      for (let i = offset; i < offset + 3; i++) {
+        if (!offset && gap >= 5000 && to[i].span >= 5000) {
+          return compare(tag, score, to[i]) >= 0 ? to[i] : null;
+        }
+        if (compare(to[i].tag, to[i].score, to[index]) < 0) index = i;
+      }
+      return compare(tag, score, to[index]) >= 0 ? to[index] : null;
+    }
+    function spike(to, tag, seq, when, gap, costs, at, scale) {
+      if (gap < 100 && !(tag & lost)) return;
+      const score = Math.max(0, gap - budget) + (tag & lost ? 800 : 0);
+      const dst = reserve(to, 0, tag, score, gap);
+      if (!dst) return;
+      dst.score = score;
+      dst.tag = tag;
+      dst.seq = seq;
+      dst.when = when;
+      dst.span = gap;
+      for (let j = 0; j < slots; j++) dst.costs[j] = costs[at + j] * scale;
+    }
+    function emit(to) {
+      if (!count) return;
+      const frames = last - first + 1,
+        dur = stopMs - startMs;
+      const peak = peaks[0].span;
+      const slow = sustained(dur, frames, strongCount, count, peak, budget);
+      const bulk = count > 1 ? (totalGap - peak) / (count - 1) : peak;
+      const isolate = slow ? Math.max(1.8 * bulk, 2.4 * budget) : 0;
+      let excluded = 0,
+        excludedMs = 0;
+      while (excluded < 3 && peaks[excluded].span && peaks[excluded].span >= isolate) {
+        const p = peaks[excluded++];
+        spike(to, p.tag, p.seq, p.when, p.span, p.costs, 0, 1);
+        excludedMs += p.span;
+      }
+      const used = count - excluded;
+      if (!slow || used < 3) {
+        for (let i = excluded; i < 3 && peaks[i].span; i++) {
+          const p = peaks[i];
+          spike(to, p.tag, p.seq, p.when, p.span, p.costs, 0, 1);
+        }
+        return;
+      }
+      const score = slowScore(dur, totalGap - count * budget, peak, bulk);
+      const representative = excluded < 3 ? peaks[excluded].tag : tailTag;
+      const dst = reserve(to, 3, representative, score, 0);
+      if (!dst) return;
+      dst.score = score;
+      dst.seq = last;
+      dst.when = stopMs;
+      dst.span = dur;
+      dst.peak = peak;
+      dst.isolateMs = isolate;
+      dst.frames = frames;
+      dst.slow = count;
+      dst.tag = representative;
+      dst.meanGap = (totalGap - excludedMs) / used;
+      for (let j = 0; j < slots; j++) {
+        let cost = sum[j];
+        for (let i = 0; i < excluded; i++) cost -= peaks[i].costs[j];
+        dst.costs[j] = Math.max(0, cost / used);
+      }
+    }
+    function flush() {
+      if (!count) return;
+      emit(saved);
+      count = strongCount = totalGap = tailGap = 0;
+      for (let i = 0; i < 3; i++) peaks[i].span = 0;
+      sum.fill(0);
+    }
+    function push(gap, tag, cpu, at, seq, now) {
+      const key = tag & segmentBits;
+      if (location !== key || tag & split) {
+        flush();
+        location = key;
+        const rate = hz[(tag >>> 13) & 15];
+        budget = rate ? 1000 / rate : 0;
+        threshold = rate ? Math.max(budget + 0.8, 1.12 * budget) : Infinity;
+        strong = rate ? Math.max(budget + 2, 1.35 * budget) : Infinity;
+      }
+      if (count && now - gap - stopMs > 180) flush();
+      if (gap >= 5000 || tag & lost || !budget) {
+        flush();
+        spike(saved, tag, seq, now, gap, cpu, at, 0.1);
+        return;
+      }
+      if (gap <= threshold) return;
+      if (!count) {
+        first = seq;
+        startMs = now - gap;
+      }
+      last = seq;
+      stopMs = now;
+      count++;
+      totalGap += gap;
+      if (gap > strong) strongCount++;
+      for (let j = 0; j < slots; j++) sum[j] += cpu[at + j] / 10;
+      // Keep the three largest slow frames individually so a hitch embedded in a
+      // slow run can be separated from the run's per-section averages at export.
+      if (gap <= peaks[2].span) {
+        if (gap > tailGap) {
+          tailGap = gap;
+          tailTag = tag;
+        }
+        return;
+      }
+      const p = peaks[2];
+      if (p.span > tailGap) {
+        tailGap = p.span;
+        tailTag = p.tag;
+      }
+      let i = 2;
+      while (i && gap > peaks[i - 1].span) {
+        peaks[i] = peaks[i - 1];
+        i--;
+      }
+      peaks[i] = p;
+      p.span = gap;
+      p.seq = seq;
+      p.tag = tag;
+      p.when = now;
+      for (let j = 0; j < slots; j++) p.costs[j] = cpu[at + j] / 10;
+    }
+    function read(activeMs, frames, windowFrames) {
+      // Preview the unfinished run without changing it. Repeated exports are idempotent.
+      let rows = saved;
+      if (count) {
+        rows = saved.map((p) => ({ ...p, costs: p.costs.slice() }));
+        emit(rows);
+      }
+      const spikes = [],
+        runs = [];
+      for (let i = 0; i < rows.length; i++) {
+        const p = rows[i];
+        if (p.score < 0) continue;
+        const event = {
+          ...unpack(p.tag),
+          sequence: p.seq,
+          archived: p.seq - (i < 3 ? 0 : p.frames - 1) <= frames - windowFrames,
+          age: Math.max(0, (activeMs - p.when) / 1000),
+          score: p.score,
+          index: null,
+          local: null,
+        };
+        if (i < 3)
+          spikes.push({
+            ...event,
+            ...charge(p.costs, p.span, p.tag & lost),
+            kind: "hitch",
+            hits: 1,
+            gap: p.span,
+            costs: Array.from(p.costs, r2),
+          });
+        else
+          runs.push({
+            ...event,
+            ...charge(p.costs, p.meanGap, false),
+            kind: "slow",
+            frames: p.frames,
+            slowN: p.slow,
+            peak: p.peak,
+            isolateMs: p.isolateMs,
+            fps: (1000 * p.frames) / p.span,
+            span: p.span / 1000,
+            share: (100 * p.slow) / p.frames,
+            means: Array.from(p.costs, r2),
+          });
+      }
+      const rank = (a, b) => b.score - a.score || b.sequence - a.sequence;
+      return { activeMs, frames, spikes: spikes.sort(rank), runs: runs.sort(rank) };
+    }
+    function reset() {
+      count = strongCount = totalGap = tailGap = first = last = tailTag = startMs = stopMs = 0;
+      location = -1;
+      sum.fill(0);
+      for (const p of [...saved, ...peaks]) {
+        p.score = -1;
+        p.tag = p.seq = p.when = p.span = p.frames = p.slow = p.peak = p.isolateMs = p.meanGap = 0;
+        p.costs.fill(0);
+      }
+    }
+    return { push, flush, read, reset, bytes: (saved.length + peaks.length + 1) * sum.byteLength };
+  }
+
+  // Hosts with their own ring may feed a lightweight session tracker continuously
+  // and replay only their most recent contiguous suffix at copy time.
+  function createSession(options) {
+    return makeMeter(options, true);
+  }
+  function create(options) {
+    return makeMeter(options, false);
+  }
+  function makeMeter(options = {}, sessionOnly) {
     const release = valid(options.release, 32767, "构建号"),
       os = valid(options.os ?? 0, 7, "平台"),
       ram = valid(options.ram ?? 0, 3, "内存");
     if (!release) throw Error("必须指定非零构建号");
-    const n = valid(options.capacity ?? 32768, 131072, "记录容量");
-    if (n < 128) throw Error("记录容量至少 128");
+    const external = options.sessionSource;
+    if (options.sessionHighlights !== undefined && typeof options.sessionHighlights !== "boolean")
+      throw Error("全程摘要开关无效");
+    const source = external === undefined ? null : sessionSources.get(external);
+    if (
+      external !== undefined &&
+      (!source || source.release !== release || sessionOnly || options.sessionHighlights === false)
+    )
+      throw Error("全程记录与构建不匹配");
+    if (sessionOnly && options.sessionHighlights === false) throw Error("独立记录器必须启用全程摘要");
+    const n = sessionOnly ? 1 : valid(options.capacity ?? 32768, 131072, "记录容量");
+    if (!sessionOnly && n < 128) throw Error("记录容量至少 128");
     const limit = options.historyMs ?? 180000;
     if (!Number.isFinite(limit) || limit < 1000 || limit > 180000)
       throw Error("保留时长应在 1 至 180 秒之间");
@@ -651,7 +911,11 @@ library["./codec.js"]=module.exports;
       guess = 0,
       probe = 0,
       streak = 0;
-    const bytes = dt.byteLength + ctx.byteLength + cpu.byteLength + work.byteLength;
+    const archive = !source && options.sessionHighlights !== false ? highlights() : null;
+    const bytes = dt.byteLength + ctx.byteLength + cpu.byteLength + work.byteLength + (archive?.bytes || 0);
+    let generation = 0;
+    const boundSequence = source?.sequence,
+      boundGeneration = source?.generation;
     function pack(c) {
       const scene = valid(c.scene ?? 0, 1023, "场景"),
         action = valid(c.action ?? 0, 7, "动作"),
@@ -710,6 +974,7 @@ library["./codec.js"]=module.exports;
       }
       dt[head] = gap;
       ctx[head] = tag | (cut ? split : 0);
+      if (archive) archive.push(dt[head], ctx[head], cpu, at, written + 1, activeMs + gap);
       cut = false;
       head = (head + 1) % n;
       count = Math.min(count + 1, n);
@@ -752,6 +1017,7 @@ library["./codec.js"]=module.exports;
         activeUntil - last >= Math.max(12, (1.6 * 1000) / (hz[(owner >>> 13) & 15] || 32))
       )
         sample(activeUntil - last, owner, work);
+      archive?.flush();
       cut = true;
       last = -1;
       probe = guess = streak = 0;
@@ -759,10 +1025,48 @@ library["./codec.js"]=module.exports;
     }
     function reset() {
       pause();
+      generation++;
+      archive?.reset();
       head = count = written = activeMs = 0;
       dt.fill(0);
       ctx.fill(0);
       cpu.fill(0);
+    }
+    if (sessionOnly) {
+      const handle = Object.freeze({
+        interval,
+        pause,
+        reset,
+        bytes,
+        get sequence() {
+          return written;
+        },
+        get activeMs() {
+          return activeMs;
+        },
+      });
+      sessionSources.set(handle, {
+        release,
+        get sequence() {
+          return written;
+        },
+        get generation() {
+          return generation;
+        },
+        read(length, ms, gap, tag) {
+          // Estimation may restart when replay begins in the middle of a scene.
+          const mask = (((1 << 22) - 1) | lost) & ~(15 << 13);
+          if (
+            written < length ||
+            ms > activeMs + Math.max(0.05, activeMs * 1e-6) ||
+            dt[0] !== gap ||
+            (ctx[0] & mask) !== (tag & mask)
+          )
+            throw Error("近期记录与全程记录末帧不一致");
+          return archive.read(activeMs, written, length);
+        },
+      });
+      return handle;
     }
     function summary() {
       if (!count) throw Error("还没有完整帧，请先运行游戏");
@@ -776,7 +1080,14 @@ library["./codec.js"]=module.exports;
         total += dt[ix];
         length++;
       }
+      if (source && (boundGeneration !== source.generation || boundSequence !== source.sequence))
+        throw Error("回放期间全程记录已变化");
+      const tail = (head + n - 1) % n;
+      const session = source
+        ? source.read(length, total, dt[tail], ctx[tail])
+        : (archive?.read(activeMs, written, length) ?? null);
       return analyze({
+        session,
         first,
         total,
         length,
@@ -850,6 +1161,7 @@ library["./codec.js"]=module.exports;
     return { part: 15, cost: Math.min(sum, gap) };
   }
   function analyze({
+    session,
     first,
     total,
     length,
@@ -886,7 +1198,7 @@ library["./codec.js"]=module.exports;
       for (let j = 0; j < slots; j++) out[j] = cpu[p + j] / 10;
       return out;
     };
-    const bits = ((1 << 22) - 1) & ~(7 << 10); // 按场景、画质、目标与游玩类别切段，动作留给事件。
+    const bits = segmentBits; // 按场景、画质、目标与游玩类别切段，动作留给事件。
     for (let k = 0; k < length; k++) {
       const v = gap(k);
       ms[k + 1] = ms[k] + v;
@@ -980,10 +1292,7 @@ library["./codec.js"]=module.exports;
         const dur = ms[end + 1] - ms[start],
           frames = end - start + 1;
         // 温和的连续低帧率也需要定位。去掉最长帧，避免一次停顿把正常片段拉低。
-        const repeated = dur >= 499.99 && strongN >= 4 && strongN / frames >= 0.1;
-        const uniform =
-          dur >= 1499.99 && slowN >= 10 && slowN / frames >= 0.5 && dur - peak > 1.12 * budget * (frames - 1);
-        const sustain = repeated || uniform;
+        const sustain = sustained(dur, frames, strongN, slowN, peak, budget);
         if (sustain) {
           let chargeFrames = 0,
             observed = 0,
@@ -1013,11 +1322,7 @@ library["./codec.js"]=module.exports;
           if (chargeFrames >= 3) {
             for (let w = 0; w < slots; w++) sums[w] /= chargeFrames;
             const e = charge(sums, observed / chargeFrames, false);
-            const penalized = late - Math.max(0, peak - bulk);
-            const score =
-              ((1000 * penalized) / dur) *
-              Math.min(1, dur / 1500) *
-              (1 + Math.min(0.6, Math.log2(1 + dur / 3000) * 0.17));
+            const score = slowScore(dur, late, peak, bulk);
             runs.push({
               ...unpack(tag(representative)),
               ...e,
@@ -1078,11 +1383,28 @@ library["./codec.js"]=module.exports;
       h.event.hits = h.hits;
       spikes.push(h.event);
     }
-    const play = runs.some((p) => !p.menu) || spikes.some((p) => !p.menu);
+    // A run straddling the cut can look like a few separate hitches in the
+    // truncated suffix. Select its full summary once, keeping isolated peaks.
+    // Local window statistics and frame indices stay strictly window-relative.
+    const previous = (items) => items?.filter((p) => p.archived) || [];
+    const pastRuns = previous(session?.runs);
+    const beforeWindow = (session?.frames ?? length) - length;
+    const crossing = pastRuns.find((p) => p.sequence > beforeWindow);
+    const through = crossing ? crossing.sequence - beforeWindow : 0;
+    const liveSpikes = crossing
+      ? spikes.filter((p) => p.index >= through || p.gap >= crossing.isolateMs)
+      : spikes;
+    const liveRuns = crossing ? runs.filter((p) => p.start >= through) : runs;
+    const allH = liveSpikes.concat(previous(session?.spikes)),
+      allS = liveRuns.concat(pastRuns);
+    const play = allS.some((p) => !p.menu) || allH.some((p) => !p.menu);
     const eligible = (p) => !play || !p.menu;
-    const sort = (a, b) => b.score - a.score || b.index - a.index;
-    const H = spikes.filter(eligible).sort(sort),
-      S = runs.filter(eligible).sort(sort);
+    const sort = (a, b) =>
+      b.score - a.score ||
+      Number(!!a.archived) - Number(!!b.archived) ||
+      (b.index ?? b.sequence) - (a.index ?? a.sequence);
+    const H = allH.filter(eligible).sort(sort),
+      S = allS.filter(eligible).sort(sort);
     const selected = [];
     if (S.length && H.length) selected.push(S[0], H[0]);
     else if (H.length || S.length) {
@@ -1107,6 +1429,34 @@ library["./codec.js"]=module.exports;
       const p = all.filter((p) => !anyGame || !p.menu).sort((a, b) => b.span - a.span)[0];
       selected.push({ ...p, kind: "base", fps: (1000 * p.frames) / p.span, seconds: p.span / 1000 });
     }
+    // Two historic records must not hide a distinct issue that just happened.
+    if (selected.length === 2 && selected.every((p) => p.archived)) {
+      const liveH = H.find((p) => !p.archived),
+        liveS = S.find((p) => !p.archived);
+      if (liveH && liveS) {
+        // Keep the stronger outlier relative to its own category's live score.
+        if (liveH.score / H[0].score >= liveS.score / S[0].score) selected[1] = liveH;
+        else selected[0] = liveS;
+      } else if (liveH || liveS) {
+        const live = liveH || liveS;
+        const same = selected.findIndex(
+          (p) =>
+            p.kind === live.kind &&
+            p.scene === live.scene &&
+            p.action === live.action &&
+            p.part === live.part &&
+            p.profile === live.profile &&
+            p.rate === live.rate,
+        );
+        const index =
+          same !== -1
+            ? same
+            : selected[0].kind !== selected[1].kind && selected[0].kind === live.kind
+              ? 0
+              : 1;
+        selected[index] = live;
+      }
+    }
     const clean = selected.map((p) => {
       const { kind, scene, action, rate, profile, part, cost, fps, span, share, age, gap, hits, seconds } = p;
       const f = { kind, scene, rate, profile };
@@ -1119,6 +1469,7 @@ library["./codec.js"]=module.exports;
     hist.sort();
     const q = (f) => r2(hist[Math.max(0, Math.ceil(f * length) - 1)]);
     const top = (p) => {
+      if (p.archived) return p;
       const result = attach({ ...p }, p.index);
       if (p.kind === "hitch") result.costs = Array.from(costs(p.index, temp), r2);
       return result;
@@ -1127,6 +1478,7 @@ library["./codec.js"]=module.exports;
       code,
       raw,
       local: {
+        session,
         bytes,
         historyMs,
         clipped,
@@ -1153,7 +1505,7 @@ library["./codec.js"]=module.exports;
     };
   }
   Object.freeze(fields);
-  return { create, fields, rate };
+  return { create, createSession, fields, rate };
 });
 
 library["./sampler.js"]=module.exports;
@@ -1395,12 +1747,20 @@ library["./sampler.js"]=module.exports;
       return { copied: false, code: clean };
     }
   }
-  return { create, copyCode, memoryGroup, rate: M.rate, fields: M.fields, extras };
+  return {
+    create,
+    createSession: M.createSession,
+    copyCode,
+    memoryGroup,
+    rate: M.rate,
+    fields: M.fields,
+    extras,
+  };
 });
 
 library["./runtime.js"]=module.exports;
 })({exports:{}},key=>library[key]);
-const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"1.1.0"});
+const sdk=Object.freeze({...library["./runtime.js"],...library["./codec.js"],version:"1.2.0"});
 if(typeof module==="object"&&module.exports)module.exports=sdk;
 else root.GameLagCode=root.FrameSlip=sdk;
 })(typeof globalThis!=="undefined"?globalThis:this);

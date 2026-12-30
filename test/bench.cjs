@@ -53,6 +53,58 @@ const interval = time(
   17,
   1000 / n,
 );
+// Alternate order and report the distribution of paired differences. Resolution,
+// tiering and scheduling can produce negative values on near-identical loops.
+function highlightsBench() {
+  const options = { book, release: 2364, hz: 60, document: null };
+  const off = sdk.create({ ...options, sessionHighlights: false });
+  const on = sdk.create(options);
+  const result = { extraArrayBytes: on.bytes - off.bytes };
+  function measure(m, pattern) {
+    m.reset();
+    let stamp = 0;
+    m.begin(stamp, ctx);
+    const start = perf.now();
+    for (let i = 0; i < n; i++) {
+      m.cost(2, 1.8);
+      m.cost(3, 1.1);
+      m.cost(4, 3.2);
+      stamp += pattern[i % pattern.length];
+      m.begin(stamp, ctx);
+    }
+    const us = ((perf.now() - start) * 1000) / n;
+    keep += m.sequence;
+    return us;
+  }
+  const fine = 1000 / 60;
+  for (const [name, pattern] of Object.entries({
+    normal60: [fine],
+    mixed: [275, ...Array(24).fill(fine), ...Array(20).fill(50), ...Array(24).fill(fine)],
+    slow: [50],
+  })) {
+    const baseline = [],
+      enabled = [],
+      paired = [];
+    for (let i = 0; i < 20; i++) {
+      const a = measure(i % 2 ? on : off, pattern);
+      const b = measure(i % 2 ? off : on, pattern);
+      if (i < 4) continue;
+      const [x, y] = i % 2 ? [b, a] : [a, b];
+      baseline.push(x);
+      enabled.push(y);
+      paired.push(y - x);
+    }
+    result[name] = {
+      offUs: distribution(baseline),
+      onUs: distribution(enabled),
+      pairedExtraUs: distribution(paired),
+    };
+  }
+  on.dispose();
+  off.dispose();
+  return result;
+}
+const session = highlightsBench();
 const examples = {};
 for (const [name, capacity, hz, stall] of [
   ["normal60", 32768, 60, 0],
@@ -98,6 +150,7 @@ const result = {
   arch: process.arch,
   frameUs: frame,
   closedIntervalUs: interval,
+  session,
   examples,
   read1000ms: batch,
   bundleBytes: blob.length,

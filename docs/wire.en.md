@@ -2,6 +2,8 @@
 
 [Reference codec](../src/codec.js) · [C encoder](../native/frame_code.h) · [Golden vectors](../test/vectors.json) · [Example catalog](../examples/catalog.json)
 
+The 1.2.0 sampler adds session highlights without changing the wire format. A report may include a hitch or slow run from before the rolling window. The longest age bucket means at least 120 active seconds ago. Route minis omit age, and slow runs carry duration only. The order of points does not indicate chronology.
+
 A code contains 63, 86, 109 or 132 bits. Write unsigned fields most significant bit first. The header is 22 bits. Its fields in order are type (2), release (15), OS family (3) and RAM bucket (2). Append the event payload, then the 16 check bits.
 
 Release IDs range from 1 to 32767 and are scoped to the publisher's catalog. The OS codes 0–7 mean unknown, Android, iPhone or iPad, Windows, macOS, Linux, console, other. RAM codes 0–3 mean unknown, up to 4 GB, over 4 through 8 GB, over 8 GB.

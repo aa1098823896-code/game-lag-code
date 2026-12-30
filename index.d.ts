@@ -77,6 +77,10 @@ export interface Options {
   hz?: number;
   capacity?: number;
   historyMs?: number;
+  /** Keep severe highlights during this play session, enabled by default. */
+  sessionHighlights?: boolean;
+  /** Replay the latest suffix of an independently maintained session. */
+  sessionSource?: SessionTracker;
   document?: object | null;
   debugFrames?: boolean;
   onError?: (error: Error) => void;
@@ -174,7 +178,42 @@ export type LocalSlow = Slow &
     overlap?: boolean;
   };
 export type Scene = FrameContext & { frames: number; span: number; slow: number; peak: number };
+interface HighlightLocation {
+  sequence: number;
+  archived: boolean;
+  age: number;
+  score: number;
+  index: null;
+  local: null;
+  overlap?: boolean;
+}
+export type SessionHitch = FrameContext & HighlightLocation & Hitch & { costs: number[] };
+export type SessionSlow = FrameContext &
+  HighlightLocation &
+  Slow & {
+    frames: number;
+    slowN: number;
+    peak: number;
+    /** Gap above which a peak in this run is treated as a separate hitch. */
+    isolateMs: number;
+    means: number[];
+  };
+export interface SessionReport {
+  frames: number;
+  activeMs: number;
+  spikes: SessionHitch[];
+  runs: SessionSlow[];
+}
+export interface SessionTracker {
+  readonly bytes: number;
+  readonly sequence: number;
+  readonly activeMs: number;
+  interval(ms: number, context?: Context, costs?: Costs): void;
+  pause(): void;
+  reset(): void;
+}
 export interface LocalReport {
+  session: SessionReport | null;
   bytes: number;
   historyMs: number;
   clipped: boolean;
@@ -192,7 +231,12 @@ export interface LocalReport {
   slowest: (FrameContext & { frames: number; age: number }) | null;
   independent: number;
   scenes: Scene[];
-  selected: ((Baseline & Scene) | LocalHitch | LocalSlow)[];
+  selected: (
+    | (Baseline & Scene)
+    | LocalHitch
+    | LocalSlow
+    | ((SessionHitch | SessionSlow) & { archived: true })
+  )[];
   runs: LocalSlow[];
   spikes: LocalHitch[];
   observations: Observation[];
@@ -236,6 +280,7 @@ export interface Monitor {
   dispose(): void;
 }
 export function create(options: Options): Monitor;
+export function createSession(options: Pick<Options, "release" | "book" | "hz" | "strict">): SessionTracker;
 export function encode(summary: Summary, book?: Book | GameBook, options?: { full?: boolean }): string;
 export function decode(code: string, book?: Book): Decoded;
 export function scan(text: string, book?: Book): Scan;

@@ -110,9 +110,49 @@ document.getElementById("copy").onclick = async () => {
 
 ## 4. 控制开销
 
-默认 32,768 帧，12 个分项，每帧固定 32 字节，加 96 字节临时分项数组。`meter.bytes` 只计算这部分预分配内存。对象、词典、可选观测及导出时临时分配另计。`capacity` 可设为 128 至 131072，`historyMs` 可设为 1000 至 180000 毫秒。保留窗口取活动时长和容量先达到的上限，最后一个完整间隔即使超长也会保留。
+默认 32,768 帧，12 个分项，每帧固定 32 字节，加 96 字节分项暂存和 960 字节全程摘要，共 1,049,632 字节。`meter.bytes` 只计算预分配的数值数组。对象、词典、可选观测及导出临时内存另计。`capacity` 可设为 128 至 131072，`historyMs` 可设为 1000 至 180000 毫秒。保留窗口取活动时长和容量先达到的上限，最后一个完整间隔即使超长也会保留。
 
 `meter.snapshot()` 返回三项。`code` 是玩家口令，`raw` 是编码前的选中事件，`local` 是本机报告。报告包含均值、帧间隔分位数、最慢一秒估计、覆盖帧数、最多八个持续慢段和八种独立停顿。`local.clipped` 提示容量可能提前截断历史。默认不保存到磁盘。
+
+### 近期详情和全程摘要
+
+- `GameLagCode.create` 从 1.2.0 起默认同时记录两者。`local.frames`、`local.ms`、帧率、分位数、最大间隔、`local.runs` 和 `local.spikes` 仍只描述近期。`local.session` 中的 `frames` 和 `activeMs` 从首次采样或最近一次重置开始累计。`spikes` 和 `runs` 各最多三项，可能仍在近期窗口内。使用 `sessionHighlights: false` 可恢复只记录近期的行为，`local.session` 为 `null`。
+- `local.selected` 最多两项。若 `archived === true`，该事件至少有一部分已离开窗口，`index` 和 `local` 均为 `null`。`sequence` 是从 1 起算的全程间隔序号，慢段取末帧。严禁用空索引或取模去查新的画面、对象、分辨率或前后帧。使用摘要里的场景、动作、画质、目标和计时。
+- 保持同一个采样器跨关卡存活。`pause()` 切段，`snapshot()`、`code()` 和 `copy()` 都保留记录。玩家主动重新监测时调用 `reset()`。退出或 `dispose()` 后不恢复。用[两小时模拟](../test/session.cjs)检查早期异常、滚动边界、暂停、复制和重置。
+
+### 游戏已有逐帧记录时
+
+只在复制时回放近期数据会漏掉早期异常。可用轻量记录器，独立数值数组共 1,088 字节，沿用游戏的逐帧记录。两种接法选一种。下面的 `book` 和 `release` 来自本次构建。
+
+```js
+const setup = { book, release, hz: 60 };
+const session = GameLagCode.createSession(setup);
+
+// 每次结算真实间隔时调用一次，和游戏保存同一份数值。
+function record(ms, context, costs) {
+  session.interval(ms, context, costs);
+}
+
+// 游戏控制暂停时调用 session.pause()，并在原记录里标记断点。
+// 重新监测时同时清空原记录并调用 session.reset()。
+function report(recent) {
+  const temp = GameLagCode.create({
+    ...setup, document: null, sessionSource: session,
+    capacity: Math.max(128, recent.length), historyMs: 180000
+  });
+  try {
+    for (const frame of recent) {
+      if (frame.afterPause) temp.pause();
+      temp.interval(frame.ms, frame.context, frame.costs);
+    }
+    return temp.snapshot();
+  } finally {
+    temp.dispose();
+  }
+}
+```
+
+传入同一库实例、同一构建中按时间正序排列的最近连续记录，至少一帧，最多 131,072 帧。回放和生成快照同步完成，不能重复写入 `session`。轻量记录器不绑定页面事件，宿主自行处理暂停和采样异常。传入错误构建、回放中途新增采样、重置或末帧不匹配时，导出会报错。校验无法发现任意中间缺帧。若使用预估帧率，回放开头可能需要重新学习目标。应尽量提供当时已知的真实目标。
 
 如有可靠的 GPU（图形处理器）帧号，可在对应间隔结算后执行 `meter.observe("gpuMs", 12.5, frameNumber)`。`meter.sequence` 是已完成间隔的累计数，从 1 起计。异步结果必须绑定原始序号，不能拿到结果时直接填最新序号。无法确认时省略序号，只记收到时间。允许的项目和最大值见 `GameLagCode.extras`，最多保留 128 项。`debugFrames: true` 在浏览器支持时另留最近 32 个长动画帧的数值。以上旁证均不会写入反馈口令。
 

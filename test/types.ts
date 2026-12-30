@@ -15,3 +15,16 @@ m.dispose();
 m.observe("playerName", 12);
 // @ts-expect-error The release identifier is required.
 GameLagCode.create({ book });
+
+const session = GameLagCode.createSession({ release: 2364, book, hz: 60 });
+session.interval(222, { scene: 1, action: 1, profile: 1 }, { draw: 200 });
+const replay = GameLagCode.create({ release: 2364, book, hz: 60, sessionSource: session });
+replay.interval(222, { scene: 1, action: 1, profile: 1 }, { draw: 200 });
+const local = replay.snapshot().local;
+for (const item of local.selected) {
+  if (item.kind !== "base" && item.index === null) console.log(item.sequence, item.archived);
+}
+console.log(local.session?.spikes[0]?.age);
+replay.dispose();
+session.pause();
+session.reset();
